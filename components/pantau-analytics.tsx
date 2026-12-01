@@ -22,10 +22,10 @@ const options = {
   session_recording: { maskAllInputs: true },
 };
 
-// Masks the values of sensitive query parameters such as ?token= and secret path
-// segments in every URL-like property before an event leaves the browser.
+// Masks sensitive query parameters such as ?token=, secret path segments and the
+// URL fragment in every URL-like property before an event leaves the browser.
 const scrubUrls = `function (event) {
-  var sensitive = /token|secret|pass|code|state|sig|key|nik|npwp|phone|telepon|email/i;
+  var sensitive = /token|secret|pass|code|state|sig|key|auth|nik|npwp|phone|telepon|email/i;
   var prefixes = ${JSON.stringify(SECRET_PATH_PREFIXES)};
   var secretPath = prefixes.length ? new RegExp("^(/(?:" + prefixes.join("|") + ")/)[^/?#]+") : null;
   function cleanPath(path) {
@@ -33,7 +33,7 @@ const scrubUrls = `function (event) {
   }
   function clean(value) {
     if (typeof value !== "string") return value;
-    if (value.charAt(0) === "/") return cleanPath(value);
+    if (value.charAt(0) === "/") return cleanPath(value.split("#")[0]);
     if (!/^https?:/.test(value)) return value;
     try {
       var url = new URL(value);
@@ -41,8 +41,8 @@ const scrubUrls = `function (event) {
       url.searchParams.forEach(function (_, name) { if (sensitive.test(name)) names.push(name); });
       names.forEach(function (name) { url.searchParams.set(name, "*"); });
       url.pathname = cleanPath(url.pathname);
-      var next = url.toString();
-      return names.length || next !== value ? next : value;
+      url.hash = "";
+      return url.toString();
     } catch (error) {
       return value;
     }
