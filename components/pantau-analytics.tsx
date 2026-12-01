@@ -1,0 +1,34 @@
+import Script from "next/script";
+
+// Usage analytics go to Pantau, Bapenda's self-hosted PostHog-compatible service.
+// The loader below is the official posthog-js <script> snippet; Pantau serves the
+// SDK itself from /static/array.js. The project key is a public client token.
+// Analytics run only on the production hostname, never in development or previews.
+// Session recordings and autocaptured text are masked; send no NIK, NPWP or phone numbers.
+const PANTAU_HOST = "https://pantau.bapenda.garutkab.go.id";
+const PANTAU_KEY = "phc_ujR2opbW7yU8a83hUJO7Azh0XhdGNrqQ";
+const PRODUCTION_HOSTNAMES = ["status.bapenda.garutkab.go.id"];
+
+const options = {
+  api_host: PANTAU_HOST,
+  ui_host: PANTAU_HOST,
+  defaults: "2026-05-30",
+  person_profiles: "identified_only",
+  capture_pageview: "history_change",
+  capture_exceptions: true,
+  mask_all_text: true,
+  session_recording: { maskAllInputs: true },
+};
+
+const loader = `if (${JSON.stringify(PRODUCTION_HOSTNAMES)}.indexOf(location.hostname) !== -1) {
+!function(t,e){var o,n,p,r;e.__SV||(window.posthog&&window.posthog.__loaded)||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="capture identify alias people.set people.set_once set_config register register_once unregister opt_out_capturing has_opted_out_capturing opt_in_capturing reset isFeatureEnabled onFeatureFlags getFeatureFlag getFeatureFlagPayload reloadFeatureFlags group captureException".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+posthog.init(${JSON.stringify(PANTAU_KEY)}, ${JSON.stringify(options)});
+}`;
+
+export function PantauAnalytics() {
+  return (
+    <Script id="pantau-analytics" strategy="afterInteractive">
+      {loader}
+    </Script>
+  );
+}
