@@ -4,6 +4,7 @@ import Script from "next/script";
 // The loader below is the official posthog-js <script> snippet; Pantau serves the
 // SDK itself from /static/array.js. The project key is a public client token.
 // Analytics run only on the production hostname, never in development or previews.
+// Exceptions follow the project setting in Pantau (remote config).
 // Inputs and autocaptured text are masked; send no NIK, NPWP or phone numbers.
 const PANTAU_HOST = "https://pantau.bapenda.garutkab.go.id";
 const PANTAU_KEY = "phc_ujR2opbW7yU8a83hUJO7Azh0XhdGNrqQ";
@@ -17,9 +18,13 @@ const options = {
   defaults: "2026-05-30",
   person_profiles: "identified_only",
   capture_pageview: "history_change",
-  capture_exceptions: true,
   mask_all_text: true,
-  session_recording: { maskAllInputs: true },
+  mask_all_element_attributes: true,
+  session_recording: {
+    maskAllInputs: true,
+    // Recordings show page structure only: every text node is masked.
+    maskTextSelector: "*",
+  },
 };
 
 // Masks sensitive query parameters such as ?token=, secret path segments and the
@@ -40,6 +45,10 @@ const scrubUrls = `function (event) {
       var names = [];
       url.searchParams.forEach(function (_, name) { if (sensitive.test(name)) names.push(name); });
       names.forEach(function (name) { url.searchParams.set(name, "*"); });
+      url.searchParams.forEach(function (inner, name) {
+        // Redirect targets such as ?next=/secret/route/<code> carry paths too.
+        if (inner.charAt(0) === "/" && cleanPath(inner) !== inner) url.searchParams.set(name, cleanPath(inner));
+      });
       url.pathname = cleanPath(url.pathname);
       url.hash = "";
       return url.toString();
@@ -60,11 +69,21 @@ const scrubUrls = `function (event) {
   return event;
 }`;
 
+// Recordings keep layout attributes (class, style, data-*) but mask attributes that
+// carry text, such as aria-label and title, and drop query strings from links and images.
+const maskAttributes = `function (name, value) {
+  if (!value) return value;
+  if (/^(src|href|srcset|action|poster)$/i.test(name)) return value.split("?")[0].split("#")[0];
+  if (/^(aria-label|aria-description|aria-roledescription|aria-valuetext|aria-placeholder|title|alt|placeholder|value|label|content|summary|download)$/i.test(name)) return "*".repeat(Math.min(value.length, 24));
+  return value;
+}`;
+
 const loader = `(function () {
 if (${JSON.stringify(PRODUCTION_HOSTNAMES)}.indexOf(location.hostname) === -1) return;
 !function(t,e){var o,n,p,r;e.__SV||(window.posthog&&window.posthog.__loaded)||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="capture identify alias people.set people.set_once set_config register register_once unregister opt_out_capturing has_opted_out_capturing opt_in_capturing reset isFeatureEnabled onFeatureFlags getFeatureFlag getFeatureFlagPayload reloadFeatureFlags group captureException".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
 var options = ${JSON.stringify(options)};
 options.before_send = ${scrubUrls};
+options.session_recording.maskAttributeFn = ${maskAttributes};
 posthog.init(${JSON.stringify(PANTAU_KEY)}, options);
 })();`;
 
