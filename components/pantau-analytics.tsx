@@ -4,7 +4,7 @@ import Script from "next/script";
 // The loader below is the official posthog-js <script> snippet; Pantau serves the
 // SDK itself from /static/array.js. The project key is a public client token.
 // Analytics run only on the production hostname, never in development or previews.
-// Session recordings and autocaptured text are masked; send no NIK, NPWP or phone numbers.
+// Inputs and autocaptured text are masked; send no NIK, NPWP or phone numbers.
 const PANTAU_HOST = "https://pantau.bapenda.garutkab.go.id";
 const PANTAU_KEY = "phc_ujR2opbW7yU8a83hUJO7Azh0XhdGNrqQ";
 const PRODUCTION_HOSTNAMES = ["status.bapenda.garutkab.go.id"];
@@ -20,10 +20,40 @@ const options = {
   session_recording: { maskAllInputs: true },
 };
 
-const loader = `if (${JSON.stringify(PRODUCTION_HOSTNAMES)}.indexOf(location.hostname) !== -1) {
-!function(t,e){var o,n,p,r;e.__SV||(window.posthog&&window.posthog.__loaded)||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="capture identify alias people.set people.set_once set_config register register_once unregister opt_out_capturing has_opted_out_capturing opt_in_capturing reset isFeatureEnabled onFeatureFlags getFeatureFlag getFeatureFlagPayload reloadFeatureFlags group captureException".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
-posthog.init(${JSON.stringify(PANTAU_KEY)}, ${JSON.stringify(options)});
+// Replaces the values of query parameters such as ?token= (password reset links)
+// in every URL-like property before an event leaves the browser.
+const scrubUrls = `function (event) {
+  var sensitive = /token|secret|pass|code|state|sig|key|nik|npwp|phone|telepon|email/i;
+  function clean(value) {
+    if (typeof value !== "string" || value.indexOf("?") === -1) return value;
+    try {
+      var url = new URL(value);
+      var names = [];
+      url.searchParams.forEach(function (_, name) { if (sensitive.test(name)) names.push(name); });
+      if (!names.length) return value;
+      names.forEach(function (name) { url.searchParams.set(name, "*"); });
+      return url.toString();
+    } catch (error) {
+      return value;
+    }
+  }
+  if (!event) return event;
+  var props = event.properties || {};
+  [props, props.$set, props.$set_once, event.$set, event.$set_once].forEach(function (bag) {
+    if (!bag) return;
+    for (var name in bag) if (/url|referrer/i.test(name)) bag[name] = clean(bag[name]);
+  });
+  return event;
 }`;
+
+const loader = `(function () {
+if (${JSON.stringify(PRODUCTION_HOSTNAMES)}.indexOf(location.hostname) !== -1) {
+!function(t,e){var o,n,p,r;e.__SV||(window.posthog&&window.posthog.__loaded)||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="capture identify alias people.set people.set_once set_config register register_once unregister opt_out_capturing has_opted_out_capturing opt_in_capturing reset isFeatureEnabled onFeatureFlags getFeatureFlag getFeatureFlagPayload reloadFeatureFlags group captureException".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+var options = ${JSON.stringify(options)};
+options.before_send = ${scrubUrls};
+posthog.init(${JSON.stringify(PANTAU_KEY)}, options);
+}
+})();`;
 
 export function PantauAnalytics() {
   return (
