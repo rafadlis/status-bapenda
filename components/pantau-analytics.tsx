@@ -71,8 +71,9 @@ const scrubUrls = `function (event) {
   return event;
 }`;
 
-// Recordings keep layout attributes (class, style, data-*) but mask attributes that
-// carry text, such as aria-label and title, and drop query strings from links and images.
+// Recordings keep layout attributes (class, style, one-word data-*) but mask attributes
+// that carry text, such as aria-label, title and data-agent-confirm, and drop query
+// strings and secret path segments from links and images.
 const maskAttributes = `function (name, value) {
   if (!value) return value;
   if (/^(src|href|srcset|action|poster)$/i.test(name)) {
@@ -83,6 +84,8 @@ const maskAttributes = `function (name, value) {
     return link.replace(secretPath, "$1*");
   }
   if (/^(aria-label|aria-description|aria-roledescription|aria-valuetext|aria-placeholder|title|alt|placeholder|value|label|content|summary|download)$/i.test(name)) return "*".repeat(Math.min(value.length, 24));
+  // Free-text data attributes (data-agent-confirm, sentences) are masked; one-word styling hooks stay.
+  if (/^data-/i.test(name) && (/^data-agent/i.test(name) || / /.test(value))) return "*".repeat(Math.min(value.length, 24));
   return value;
 }`;
 
