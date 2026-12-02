@@ -30,7 +30,9 @@ const options = {
 // Masks sensitive query parameters such as ?token=, secret path segments and the
 // URL fragment in every URL-like property before an event leaves the browser.
 const scrubUrls = `function (event) {
-  var sensitive = /token|secret|pass|code|state|sig|key|auth|nik|npwp|phone|telepon|email/i;
+  var sensitive = /token|secret|pass|code|state|sig|key|auth|nik|npwp|phone|telepon|email|^q$|search|cari|query|keyword/i;
+  // Values that look like an email address or a long number (phone, NIK, NPWP).
+  var personal = /@|[0-9]{8,}/;
   var prefixes = ${JSON.stringify(SECRET_PATH_PREFIXES)};
   var secretPath = prefixes.length ? new RegExp("^(/(?:" + prefixes.join("|") + ")/)[^/?#]+") : null;
   function cleanPath(path) {
@@ -43,7 +45,7 @@ const scrubUrls = `function (event) {
     try {
       var url = new URL(value);
       var names = [];
-      url.searchParams.forEach(function (_, name) { if (sensitive.test(name)) names.push(name); });
+      url.searchParams.forEach(function (inner, name) { if (sensitive.test(name) || personal.test(inner)) names.push(name); });
       names.forEach(function (name) { url.searchParams.set(name, "*"); });
       url.searchParams.forEach(function (inner, name) {
         // Redirect targets such as ?next=/secret/route/<code> carry paths too.
@@ -73,7 +75,13 @@ const scrubUrls = `function (event) {
 // carry text, such as aria-label and title, and drop query strings from links and images.
 const maskAttributes = `function (name, value) {
   if (!value) return value;
-  if (/^(src|href|srcset|action|poster)$/i.test(name)) return value.split("?")[0].split("#")[0];
+  if (/^(src|href|srcset|action|poster)$/i.test(name)) {
+    var prefixes = ${JSON.stringify(SECRET_PATH_PREFIXES)};
+    var link = value.split("?")[0].split("#")[0];
+    if (!prefixes.length) return link;
+    var secretPath = new RegExp("^((?:https?://[^/]+)?/(?:" + prefixes.join("|") + ")/)[^/?#]+");
+    return link.replace(secretPath, "$1*");
+  }
   if (/^(aria-label|aria-description|aria-roledescription|aria-valuetext|aria-placeholder|title|alt|placeholder|value|label|content|summary|download)$/i.test(name)) return "*".repeat(Math.min(value.length, 24));
   return value;
 }`;
