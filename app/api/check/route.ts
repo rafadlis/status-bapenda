@@ -34,7 +34,7 @@ async function runCheck() {
     let statusCode: number | null = null;
     let error: string | null = null;
     try {
-      const response = await fetch(service.url, {
+      const response = await fetch("checkUrl" in service ? service.checkUrl : service.url, {
         cache: "no-store",
         redirect: "manual",
         signal: AbortSignal.timeout(checkTimeoutMs),
