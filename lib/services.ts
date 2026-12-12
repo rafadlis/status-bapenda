@@ -32,6 +32,9 @@ export const services = [
     name: "Bapenda Belajar",
     host: "lms.bapenda.garutkab.go.id",
     url: "https://lms.bapenda.garutkab.go.id/",
+    // The home page still answers 200 when the LMS database is down; the health
+    // endpoint returns 503 then, so the monitor checks it instead.
+    checkUrl: "https://lms.bapenda.garutkab.go.id/api/health",
     repository: "https://github.com/rafadlis/lms-bapenda",
   },
   {
