@@ -66,40 +66,7 @@ function groupMonitors(monitors: ServiceStatus[], overallHistories: Map<string, 
   };
 }
 
-type Db = ReturnType<typeof getDb>;
-type CurrentStatusRows = {
-  latestRows: Check[][];
-  recentIncidents: (typeof incidents.$inferSelect)[];
-  updates: (typeof incidentUpdates.$inferSelect)[];
-};
-
-async function queryCurrentStatusRows(db: Db): Promise<CurrentStatusRows> {
-  const [latestRows, recentIncidents] = await Promise.all([
-    Promise.all(monitors.map((service) => skippedComponentKeys.includes(service.key) ? Promise.resolve([] as Check[]) : db.select().from(checks)
-      .where(eq(checks.serviceKey, service.key)).orderBy(desc(checks.checkedAt), desc(checks.id)).limit(1))),
-    db.select().from(incidents).orderBy(desc(incidents.createdAt)).limit(30),
-  ]);
-  const updates = recentIncidents.length ? await db.select().from(incidentUpdates)
-    .where(inArray(incidentUpdates.incidentId, recentIncidents.map((incident) => incident.id)))
-    .orderBy(desc(incidentUpdates.createdAt), desc(incidentUpdates.id)) : [];
-  return { latestRows, recentIncidents, updates };
-}
-
-/**
- * Starts the queries behind the current status: the latest check of each monitor and recent incidents.
- * Pass the result to several getStatusData calls in one request, so the headline can render before the
- * slower history aggregation finishes without querying the latest checks twice.
- */
-export function loadCurrentStatusRows(): Promise<CurrentStatusRows> | undefined {
-  if (!process.env.DATABASE_URL) return undefined;
-  const rows = queryCurrentStatusRows(getDb());
-  // Each getStatusData call that awaits these rows reports a failure itself.
-  rows.catch(() => {});
-  return rows;
-}
-
-export async function getStatusData(range: HistoryRange | null = defaultHistoryRange, now = new Date(),
-  currentRows?: Promise<CurrentStatusRows>): Promise<StatusData> {
+export async function getStatusData(range: HistoryRange | null = defaultHistoryRange, now = new Date()): Promise<StatusData> {
   if (!process.env.DATABASE_URL) {
     const empty = emptyMonitors(range?.buckets ?? 0);
     return { state: "unknown", ...groupMonitors(empty), incidents: [], dataError: false };
@@ -131,7 +98,9 @@ export async function getStatusData(range: HistoryRange | null = defaultHistoryR
       }).from(runs).groupBy(runs.bucketIndex);
       return rows.map((row) => ({ ...row, serviceKey }));
     };
-    const historyRows = Promise.all([
+    const [latestRows, aggregateRows, overallRows, recentIncidents] = await Promise.all([
+      Promise.all(monitors.map((service) => skippedComponentKeys.includes(service.key) ? Promise.resolve([] as Check[]) : db.select().from(checks)
+        .where(eq(checks.serviceKey, service.key)).orderBy(desc(checks.checkedAt), desc(checks.id)).limit(1))),
       range ? db.select({
         serviceKey: checks.serviceKey,
         bucketIndex,
@@ -143,14 +112,14 @@ export async function getStatusData(range: HistoryRange | null = defaultHistoryR
           serviceKey: string; bucketIndex: number; count: number; failedCount: number; latestFailureId: number | null;
         }[]),
       Promise.all(groupedServices.map((service) => overallHistoryQuery(service.key))).then((rows) => rows.flat()),
-    ]).then(async ([aggregateRows, overallRows]) => {
-      const failureIds = [...aggregateRows, ...overallRows].flatMap((row) => row.latestFailureId === null ? [] : [row.latestFailureId]);
-      const failures = failureIds.length ? await db.select().from(checks).where(inArray(checks.id, failureIds)) : [];
-      return { aggregateRows, overallRows, failures };
-    });
-    const [{ latestRows, recentIncidents, updates }, { aggregateRows, overallRows, failures }] = await Promise.all([
-      currentRows ?? queryCurrentStatusRows(db),
-      historyRows,
+      db.select().from(incidents).orderBy(desc(incidents.createdAt)).limit(30),
+    ]);
+    const failureIds = [...aggregateRows, ...overallRows].flatMap((row) => row.latestFailureId === null ? [] : [row.latestFailureId]);
+    const [failures, updates] = await Promise.all([
+      failureIds.length ? db.select().from(checks).where(inArray(checks.id, failureIds)) : Promise.resolve([] as Check[]),
+      recentIncidents.length ? db.select().from(incidentUpdates)
+        .where(inArray(incidentUpdates.incidentId, recentIncidents.map((incident) => incident.id)))
+        .orderBy(desc(incidentUpdates.createdAt), desc(incidentUpdates.id)) : Promise.resolve([] as (typeof incidentUpdates.$inferSelect)[]),
     ]);
     const failureById = new Map(failures.map((failure) => [failure.id, failure]));
     const monitorStatuses = monitors.map((service, index): ServiceStatus => {
