@@ -18,6 +18,7 @@ export function SubscriptionFeedLink({ url }: { url: string }) {
         }
       }}>{status === "copied" ? "Tersalin" : "Salin tautan"}</Button>
     </div>
-    <span className="visually-hidden" role="status">{status === "copied" ? "Tautan RSS tersalin." : status === "failed" ? "Tautan tidak dapat disalin. Pilih dan salin secara manual." : ""}</span>
+    {/* The button label already shows success; a failure must be visible to everyone. */}
+    <span className={status === "failed" ? "form-hint" : "visually-hidden"} role="status">{status === "copied" ? "Tautan RSS tersalin." : status === "failed" ? "Tautan tidak dapat disalin. Pilih dan salin secara manual." : ""}</span>
   </div>;
 }
