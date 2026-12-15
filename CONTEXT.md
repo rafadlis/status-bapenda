@@ -26,5 +26,8 @@ History bar colors summarize the success rate within each bucket. Green means at
 **Informasi layanan**:
 A public report of a disruption or planned maintenance with one update timeline. It can concern one layanan or all monitored layanan. A SAPADA report identifies the affected components; older reports without that selection refer to SAPADA as a whole.
 
+**Langganan**:
+A choice of which layanan and komponen someone follows. The RSS feed and each WhatsApp recipient can follow everything or only selected components. A service's own key means its website when it has components, or the whole service when it has none. Reports for all services, and reports that name no component, reach every RSS subscriber of that service.
+
 **Gangguan otomatis**:
 A public report created by `/api/check` after at least three failures spanning ten minutes for an individual monitor. A healthy check or a gap over ten minutes resets failure confirmation. Component failures join one open automatic report per service. Covered manual reports suppress duplicates. Automatic posts have no generated description or explanation and close to Selesai when every affected monitor has a fresh healthy observation. Admins can edit descriptions, titles, scope and state after closure, or permanently delete the post and its updates. Deleted confirmed failures stay suppressed until recovery or a monitoring gap starts a new confirmation period. Signed-in admins can also select one history bar or a range on the homepage and describe what happened during that period; historical reports store both selected boundaries. Admin lists are paginated so older posts remain manageable. WhatsApp sending uses its separate confirmation and rate limits.

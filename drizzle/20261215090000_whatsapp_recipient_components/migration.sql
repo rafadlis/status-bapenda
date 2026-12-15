@@ -1,0 +1,1 @@
+ALTER TABLE "whatsapp_alert_recipients" ADD COLUMN "component_keys" jsonb;

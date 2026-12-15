@@ -13,6 +13,8 @@ export const whatsappAlertPolicy = {
   freshnessMinutes: 20,
 } as const;
 type CheckResult = AlertFailure & { ok: boolean };
+/** componentKeys null means the recipient is alerted for every monitor. */
+export type AlertRecipient = { phone: string; componentKeys: string[] | null };
 type ClaimedDelivery = {
   id: number;
   phone: string;
@@ -122,7 +124,7 @@ export async function sendOcaAlert(
   }
 }
 
-export function buildAlertTransitionQuery(results: CheckResult[], recipients: string[], checkedAt: Date) {
+export function buildAlertTransitionQuery(results: CheckResult[], recipients: AlertRecipient[], checkedAt: Date) {
   const values = sql.join(results.map((result) => sql`(${result.serviceKey}::text, ${result.ok}::boolean, ${result.statusCode}::integer)`), sql`, `);
   const confirmedFailure = sql`NOT EXCLUDED.ok AND NOT monitor_alert_states.alerted
     AND monitor_alert_states.failed_since <= EXCLUDED.checked_at - make_interval(mins => ${whatsappAlertPolicy.confirmationMinutes})
@@ -151,24 +153,26 @@ export function buildAlertTransitionQuery(results: CheckResult[], recipients: st
       RETURNING service_key, new_failure
     ),
     failures AS (
-      SELECT jsonb_agg(jsonb_build_object('serviceKey', input.service_key, 'statusCode', input.status_code)
-        ORDER BY input.service_key) AS details
+      SELECT input.service_key, input.status_code
       FROM changed JOIN input USING (service_key) WHERE changed.new_failure
     )
     INSERT INTO whatsapp_alert_deliveries (phone, failures)
-    SELECT recipient.phone, failures.details
-    FROM failures CROSS JOIN jsonb_array_elements_text(${JSON.stringify(recipients)}::jsonb) AS recipient(phone)
-    WHERE failures.details IS NOT NULL`;
+    SELECT recipient.phone, jsonb_agg(jsonb_build_object('serviceKey', failures.service_key, 'statusCode', failures.status_code)
+      ORDER BY failures.service_key)
+    FROM jsonb_to_recordset(${JSON.stringify(recipients.map((recipient) => ({ phone: recipient.phone, component_keys: recipient.componentKeys })))}::jsonb)
+      AS recipient(phone text, component_keys jsonb)
+    JOIN failures ON recipient.component_keys IS NULL OR recipient.component_keys @> jsonb_build_array(failures.service_key)
+    GROUP BY recipient.phone`;
 }
 
-async function recordAlertTransitions(results: CheckResult[], recipients: string[], checkedAt: Date) {
+async function recordAlertTransitions(results: CheckResult[], recipients: AlertRecipient[], checkedAt: Date) {
   if (results.length === 0) return;
   await getDb().execute(buildAlertTransitionQuery(results, recipients, checkedAt));
 }
 
 export function buildAlertClaimQuery(at: Date) {
   return sql<ClaimedDelivery>`WITH recipients AS (
-    SELECT recipient.phone FROM whatsapp_alert_recipients AS recipient
+    SELECT recipient.phone, recipient.component_keys FROM whatsapp_alert_recipients AS recipient
     WHERE recipient.enabled AND EXISTS (
       SELECT 1 FROM whatsapp_alert_deliveries AS delivery
       WHERE delivery.phone = recipient.phone AND delivery.status = 'pending' AND delivery.next_attempt_at <= ${at}::timestamptz
@@ -176,7 +180,8 @@ export function buildAlertClaimQuery(at: Date) {
         AND EXISTS (SELECT 1 FROM jsonb_array_elements(delivery.failures) AS failure
           JOIN monitor_alert_states AS state ON state.service_key = failure->>'serviceKey'
           WHERE NOT state.ok AND state.alerted
-            AND state.checked_at >= ${at}::timestamptz - make_interval(mins => ${whatsappAlertPolicy.freshnessMinutes}))
+            AND state.checked_at >= ${at}::timestamptz - make_interval(mins => ${whatsappAlertPolicy.freshnessMinutes})
+            AND (recipient.component_keys IS NULL OR recipient.component_keys @> jsonb_build_array(failure->>'serviceKey')))
     ) AND NOT EXISTS (
       SELECT 1 FROM whatsapp_alert_deliveries AS recent
       WHERE recent.phone = recipient.phone AND recent.claimed_at > ${at}::timestamptz - make_interval(mins => ${whatsappAlertPolicy.cooldownMinutes})
@@ -192,10 +197,12 @@ export function buildAlertClaimQuery(at: Date) {
     FOR UPDATE OF delivery SKIP LOCKED
   ), live_failures AS (
     SELECT DISTINCT ON (locked.phone, failure->>'serviceKey') locked.phone, failure
-    FROM locked CROSS JOIN jsonb_array_elements(locked.failures) AS failure
+    FROM locked JOIN recipients USING (phone) CROSS JOIN jsonb_array_elements(locked.failures) AS failure
     JOIN monitor_alert_states AS state ON state.service_key = failure->>'serviceKey'
     WHERE NOT state.ok AND state.alerted
       AND state.checked_at >= ${at}::timestamptz - make_interval(mins => ${whatsappAlertPolicy.freshnessMinutes})
+      -- Subscriptions narrowed after a delivery was queued apply before it is sent.
+      AND (recipients.component_keys IS NULL OR recipients.component_keys @> jsonb_build_array(failure->>'serviceKey'))
     ORDER BY locked.phone, failure->>'serviceKey', locked.id DESC
   ), grouped AS (
     SELECT phone, jsonb_agg(failure ORDER BY failure->>'serviceKey') AS failures,
@@ -250,10 +257,10 @@ async function dispatchPendingAlerts(config: { endpoint: string; token: string; 
 export async function processWhatsappAlerts(results: CheckResult[]) {
   const config = alertConfig();
   if (!config) return { status: "unconfigured" as const, processed: 0 };
-  const recipients = await getDb().select({ phone: whatsappAlertRecipients.phone }).from(whatsappAlertRecipients)
-    .where(eq(whatsappAlertRecipients.enabled, true));
+  const recipients = await getDb().select({ phone: whatsappAlertRecipients.phone, componentKeys: whatsappAlertRecipients.componentKeys })
+    .from(whatsappAlertRecipients).where(eq(whatsappAlertRecipients.enabled, true));
   const checkedAt = new Date();
-  await recordAlertTransitions(results, recipients.map((recipient) => recipient.phone), checkedAt);
+  await recordAlertTransitions(results, recipients, checkedAt);
   const processed = await dispatchPendingAlerts(config);
   return { status: "enabled" as const, processed };
 }

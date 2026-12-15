@@ -29,7 +29,7 @@ The monitor notifies active WhatsApp recipients through OCA when a service or co
 
 Each recipient has a 30-minute cooldown and a limit of six send attempts in a rolling 24 hours, including rejected attempts and retries. Queued failures are combined into one message per recipient. Recovered components are removed before sending, and pending alerts expire after one hour. Recipient row locks prevent overlapping monitor runs from sending multiple messages to the same number. Provider timeouts, ambiguous responses, and interrupted send invocations require review and are never automatically resent. Explicit OCA rate-limit rejections may retry up to three times, subject to the same recipient limits.
 
-Manage names and numbers in `/admin`: add, edit, activate, deactivate, or remove recipients. Disabling, removing, or changing a number cancels its pending messages; a message already submitted to OCA cannot be recalled. Recipient numbers are stored in the database and are only visible to authenticated admins. An alert lists the failing checks, the Jakarta time, and their HTTP status or an unreachable reason. The database stores each recipient's delivery result; `/admin` shows the latest results with masked numbers.
+Manage names and numbers in `/admin`: add, edit, activate, deactivate, or remove recipients. Disabling, removing, or changing a number cancels its pending messages; a message already submitted to OCA cannot be recalled. Each recipient can follow every monitor (the default, which also covers monitors added later) or only selected components: a service's website, individual SAPADA or Simpul PAD components, or a whole service without sub components. A recipient only receives failures of the components they follow. Narrowing a selection also drops queued failures that are no longer followed before the next send. Recipient numbers are stored in the database and are only visible to authenticated admins. An alert lists the failing checks, the Jakarta time, and their HTTP status or an unreachable reason. The database stores each recipient's delivery result; `/admin` shows the latest results with masked numbers.
 
 OCA approved the Indonesian template on 30 September 2026 with the code `marketing:peringatan_gangguan_layanan_bapenda`. Its body is:
 
@@ -124,6 +124,12 @@ not required. Deploy this endpoint before SAPADA's notice integration.
 Focused checks are `bun run test:status-feed`,
 `node node_modules/typescript/bin/tsc --noEmit -p tsconfig.incident-message-check.json`, and
 `bun run lint -- app/api/status/route.ts lib/status-feed-query.ts lib/status-feed-query.test.ts`.
+
+## Subscriptions
+
+`/subscribe` builds an RSS link for one or more components, such as `/rss.xml?component=sapada-tte&component=simpul-pad-login`. A key is a service key (that service's website, or the whole service when it has no sub components) or a component key. Selecting nothing or everything returns the full feed. A filtered feed still includes reports for all services and reports that name no component, because those affect every component of the service. Legacy combined Payment API and QRIS reports appear in feeds for the payment methods they covered. Unknown keys return HTTP 400.
+
+WhatsApp recipients use the same keys, chosen per recipient in `/admin`. Apply the `whatsapp_recipient_components` migration (`bunx drizzle-kit migrate`) before deploying. Existing recipients keep a null selection and continue to receive every alert. Unit tests are in `lib/subscriptions.test.ts`; the opt-in PostgreSQL policy test in `lib/whatsapp-alert-policy.test.ts` covers subscription filtering.
 
 ## Domain
 
