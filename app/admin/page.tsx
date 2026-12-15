@@ -20,6 +20,7 @@ import { formatJakarta, getStatusData } from "@/lib/status";
 import { kindLabel, stateLabel } from "@/lib/incident";
 import { affectedComponentNames } from "@/lib/incident-components";
 import { incidentServiceLabel } from "@/lib/incident-service";
+import { subscriptionLabels } from "@/lib/subscriptions";
 import { alertFailureName, whatsappAlertConfigured, whatsappAlertPolicy } from "@/lib/whatsapp-alerts";
 
 export const metadata: Metadata = {
@@ -58,7 +59,7 @@ async function AdminContent({ searchParams }: AdminProps) {
     {params.error === "validation" && authorized && <p className="form-feedback form-error" role="alert">Periksa judul, komponen terdampak, tahap, dan rentang waktu. Judul maksimal 120 karakter; keterangan dan catatan maksimal 2.000 karakter. Informasi baru memerlukan catatan publik.</p>}
     {(params.created === "1" || params.updated === "1") && authorized && <p className="form-feedback form-success" role="status">Pembaruan telah diterbitkan.</p>}
     {params.deleted === "1" && authorized && <p className="form-feedback form-success" role="status">Informasi dan seluruh pembaruannya telah dihapus permanen.</p>}
-    {params.error === "recipient" && authorized && <p className="form-feedback form-error" role="alert">Masukkan satu nomor WhatsApp yang valid dan nama maksimal 80 karakter.</p>}
+    {params.error === "recipient" && authorized && <p className="form-feedback form-error" role="alert">Masukkan satu nomor WhatsApp yang valid, nama maksimal 80 karakter, dan komponen yang tersedia.</p>}
     {params.error === "recipient-duplicate" && authorized && <p className="form-feedback form-error" role="alert">Nomor tersebut sudah terdaftar atau penerima tidak ditemukan.</p>}
     {params.recipients === "updated" && authorized && <p className="form-feedback form-success" role="status">Daftar penerima WhatsApp telah diperbarui.</p>}
     {!authorized ? <form className="admin-form" action="/api/admin/login" method="post">
@@ -111,12 +112,13 @@ async function AdminContent({ searchParams }: AdminProps) {
           </div><AdminRecipientDialog />
         </CardHeader>
         <CardContent className="admin-table-content">{recipients.length ? <Table aria-label="Daftar penerima WhatsApp" className="admin-incident-table admin-recipient-table">
-          <TableHeader><TableRow><TableHead>Penerima</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Aksi</TableHead></TableRow></TableHeader>
+          <TableHeader><TableRow><TableHead>Penerima</TableHead><TableHead>Komponen</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Aksi</TableHead></TableRow></TableHeader>
           <TableBody>{recipients.map((recipient) => <TableRow key={recipient.id}>
             <TableCell><strong>{recipient.name || recipient.phone}</strong>{recipient.name && <div>{recipient.phone}</div>}</TableCell>
+            <TableCell className="admin-recipient-components">{recipient.componentKeys?.length ? subscriptionLabels(recipient.componentKeys, "alerts").join(", ") : "Semua komponen"}</TableCell>
             <TableCell><span className="admin-stage">{recipient.enabled ? "Aktif" : "Nonaktif"}</span></TableCell>
             <TableCell><div className="admin-row-actions">
-              <AdminRecipientDialog recipient={{ id: recipient.id, name: recipient.name, phone: recipient.phone }} />
+              <AdminRecipientDialog recipient={{ id: recipient.id, name: recipient.name, phone: recipient.phone, componentKeys: recipient.componentKeys }} />
               <form action="/api/admin/whatsapp-recipients" method="post">
                 <input type="hidden" name="intent" value="toggle" /><input type="hidden" name="id" value={recipient.id} />
                 <Button type="submit" variant="outline" size="sm" aria-label={`${recipient.enabled ? "Nonaktifkan" : "Aktifkan"} ${recipient.name || recipient.phone}`}>{recipient.enabled ? "Nonaktifkan" : "Aktifkan"}</Button>

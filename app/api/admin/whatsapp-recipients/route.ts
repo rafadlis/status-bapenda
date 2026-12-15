@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { isAdmin, sameOrigin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
+import { parseSubscriptionKeys } from "@/lib/subscriptions";
 import { parseAlertRecipient } from "@/lib/whatsapp-alerts";
 
 export async function POST(request: Request) {
@@ -11,22 +12,25 @@ export async function POST(request: Request) {
   const id = Number(form.get("id"));
   const phone = parseAlertRecipient(String(form.get("phone") ?? ""));
   const name = String(form.get("name") ?? "").trim();
+  // No selection (or every option) stores null: the recipient is alerted for every monitor.
+  const componentKeys = parseSubscriptionKeys(form.getAll("componentKeys"), "alerts");
+  const componentKeysJson = componentKeys ? JSON.stringify(componentKeys) : null;
   const redirect = (query: string) => Response.redirect(new URL(`/admin?${query}#whatsapp-recipients`, request.url), 303);
   if (!["add", "update", "toggle", "remove"].includes(intent)
     || (intent !== "add" && (!Number.isSafeInteger(id) || id <= 0))
-    || (["add", "update"].includes(intent) && (!phone || name.length > 80))) {
+    || (["add", "update"].includes(intent) && (!phone || name.length > 80 || componentKeys === undefined))) {
     return redirect("error=recipient");
   }
   const db = getDb();
   if (intent === "add") {
-    const added = await db.execute(sql`INSERT INTO whatsapp_alert_recipients (phone, name)
-      VALUES (${phone}, ${name}) ON CONFLICT (phone) DO NOTHING RETURNING id`);
+    const added = await db.execute(sql`INSERT INTO whatsapp_alert_recipients (phone, name, component_keys)
+      VALUES (${phone}, ${name}, ${componentKeysJson}::jsonb) ON CONFLICT (phone) DO NOTHING RETURNING id`);
     if (!added.rows.length) return redirect("error=recipient-duplicate");
   } else if (intent === "update") {
     const updated = await db.execute(sql`WITH old AS (
       SELECT id, phone FROM whatsapp_alert_recipients WHERE id = ${id} FOR UPDATE
     ), changed AS (
-      UPDATE whatsapp_alert_recipients SET phone = ${phone}, name = ${name}
+      UPDATE whatsapp_alert_recipients SET phone = ${phone}, name = ${name}, component_keys = ${componentKeysJson}::jsonb
       WHERE id = ${id} AND NOT EXISTS (
         SELECT 1 FROM whatsapp_alert_recipients WHERE phone = ${phone} AND id <> ${id}
       ) RETURNING id

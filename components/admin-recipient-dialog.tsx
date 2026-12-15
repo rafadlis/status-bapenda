@@ -2,8 +2,9 @@
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { SubscriptionPicker } from "@/components/subscription-picker";
 
-type Recipient = { id: number; name: string; phone: string };
+type Recipient = { id: number; name: string; phone: string; componentKeys: string[] | null };
 
 export function AdminRecipientDialog({ recipient }: { recipient?: Recipient }) {
   const suffix = recipient?.id ?? "new";
@@ -14,7 +15,7 @@ export function AdminRecipientDialog({ recipient }: { recipient?: Recipient }) {
     <DialogContent className="admin-update-dialog sm:max-w-lg">
       <DialogHeader>
         <DialogTitle>{recipient ? "Edit penerima WhatsApp" : "Tambah penerima WhatsApp"}</DialogTitle>
-        <DialogDescription>Penerima aktif mendapat peringatan saat gangguan baru terdeteksi.</DialogDescription>
+        <DialogDescription>Penerima aktif mendapat peringatan saat gangguan baru terdeteksi pada komponen yang dipilih.</DialogDescription>
       </DialogHeader>
       <form className="admin-form admin-dialog-form" action="/api/admin/whatsapp-recipients" method="post">
         <input type="hidden" name="intent" value={recipient ? "update" : "add"} />
@@ -24,6 +25,8 @@ export function AdminRecipientDialog({ recipient }: { recipient?: Recipient }) {
         <label htmlFor={`recipient-phone-${suffix}`}>Nomor WhatsApp</label>
         <input id={`recipient-phone-${suffix}`} name="phone" type="tel" maxLength={25} defaultValue={recipient?.phone} placeholder="6281234567890" autoComplete="off" required />
         <p className="form-hint">Gunakan kode negara, misalnya 62 untuk Indonesia.</p>
+        <SubscriptionPicker channel="alerts" name="componentKeys" defaultSelected={recipient?.componentKeys}
+          legend="Komponen yang dipantau" description="Pilih satu atau beberapa komponen. Kosongkan untuk menerima peringatan semua layanan dan komponen, termasuk yang ditambahkan nanti." />
         <DialogFooter className="admin-dialog-actions">
           <DialogClose render={<Button type="button" variant="outline" />}>Batal</DialogClose>
           <Button type="submit">Simpan penerima</Button>

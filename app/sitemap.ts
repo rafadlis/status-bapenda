@@ -9,6 +9,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pages: MetadataRoute.Sitemap = [
     { url: absoluteUrl("/") },
     { url: absoluteUrl("/history") },
+    { url: absoluteUrl("/subscribe") },
   ];
 
   if (!process.env.DATABASE_URL) return pages;

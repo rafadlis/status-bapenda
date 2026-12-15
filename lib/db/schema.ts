@@ -60,6 +60,8 @@ export const whatsappAlertRecipients = pgTable("whatsapp_alert_recipients", {
   name: text("name").notNull().default(""),
   enabled: boolean("enabled").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  // Monitor keys this recipient is alerted for; null means every monitor.
+  componentKeys: jsonb("component_keys").$type<string[]>(),
 });
 
 export const whatsappAlertDeliveries = pgTable("whatsapp_alert_deliveries", {

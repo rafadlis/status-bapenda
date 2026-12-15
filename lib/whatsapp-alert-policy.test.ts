@@ -8,6 +8,7 @@ import { buildAlertClaimQuery, buildAlertMaintenanceQuery, buildAlertTransitionQ
 const databaseUrl = process.env.ALERT_POLICY_TEST_DATABASE_URL;
 const base = new Date("2026-09-30T00:00:00Z");
 const at = (minutes: number) => new Date(base.getTime() + minutes * 60_000);
+const everything = (...phones: string[]) => phones.map((phone) => ({ phone, componentKeys: null }));
 
 function setup() {
   const db = neon(databaseUrl!);
@@ -22,7 +23,7 @@ function setup() {
       new_failure boolean DEFAULT false, failed_since timestamptz, healthy_since timestamptz, alerted boolean DEFAULT false
     ) ON COMMIT DROP`),
     db.query(`CREATE TEMP TABLE whatsapp_alert_recipients (
-      id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, phone text UNIQUE NOT NULL, enabled boolean DEFAULT true
+      id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, phone text UNIQUE NOT NULL, enabled boolean DEFAULT true, component_keys jsonb
     ) ON COMMIT DROP`),
     db.query(`CREATE TEMP TABLE whatsapp_alert_deliveries (
       id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, phone text NOT NULL, failures jsonb NOT NULL,
@@ -42,12 +43,12 @@ test("PostgreSQL: sustained failure, stable recovery, repeated and out-of-order 
   ] as const;
   const statements = [...tables];
   for (const [minute, ok] of observations) {
-    statements.push(query(buildAlertTransitionQuery([{ serviceKey: "a", ok, statusCode: ok ? 200 : null }], ["6281234567801", "6281234567802"], at(minute))));
+    statements.push(query(buildAlertTransitionQuery([{ serviceKey: "a", ok, statusCode: ok ? 200 : null }], everything("6281234567801", "6281234567802"), at(minute))));
     statements.push(db.query("SELECT count(*)::int AS count FROM whatsapp_alert_deliveries"));
   }
   // A long monitoring gap cannot confirm a continuous failure.
   for (const minute of [0, 30, 35]) {
-    statements.push(query(buildAlertTransitionQuery([{ serviceKey: "gap", ok: false, statusCode: 502 }], ["6281234567801"], at(minute))));
+    statements.push(query(buildAlertTransitionQuery([{ serviceKey: "gap", ok: false, statusCode: 502 }], everything("6281234567801"), at(minute))));
     statements.push(db.query("SELECT count(*)::int AS count FROM whatsapp_alert_deliveries"));
   }
   const result = await db.transaction(statements);
@@ -96,4 +97,34 @@ test("PostgreSQL: combine failures, cooldown, daily attempts, disabled recipient
   assert.equal(result[10].filter((row) => row.status === "needs_review").length, 1);
   assert.equal(result[12].length, 0);
   assert.deepEqual(result[14].map((row) => row.phone).sort(), ["cooldown", "one"]);
+});
+
+test("PostgreSQL: recipients only receive failures of the components they subscribe to", { skip: !databaseUrl }, async () => {
+  const { db, query, tables } = setup();
+  const recipients = [
+    { phone: "all", componentKeys: null },
+    { phone: "only-b", componentKeys: ["b"] },
+    { phone: "other", componentKeys: ["c"] },
+  ];
+  const results = [{ serviceKey: "a", ok: false, statusCode: 502 }, { serviceKey: "b", ok: false, statusCode: null }];
+  const statements = [
+    ...tables,
+    query(buildAlertTransitionQuery(results, recipients, at(0))),
+    query(buildAlertTransitionQuery(results, recipients, at(5))),
+    db.query("SELECT phone, failures FROM whatsapp_alert_deliveries ORDER BY phone"),
+    // "narrowed" was queued for a while it still received every component.
+    db.query(`INSERT INTO whatsapp_alert_recipients (phone, component_keys) VALUES
+      ('all', NULL), ('only-b', '["b"]'), ('other', '["c"]'), ('narrowed', '["b"]')`),
+    db.query(`INSERT INTO whatsapp_alert_deliveries (phone, failures) VALUES ('narrowed', '[{"serviceKey":"a","statusCode":502}]')`),
+    query(buildAlertClaimQuery(at(5))),
+  ];
+  const result = await db.transaction(statements);
+  assert.deepEqual(result[5].map((row) => [row.phone, row.failures]), [
+    ["all", [{ serviceKey: "a", statusCode: 502 }, { serviceKey: "b", statusCode: null }]],
+    ["only-b", [{ serviceKey: "b", statusCode: null }]],
+  ]);
+  assert.deepEqual(result[8].map((row) => [row.phone, row.failures]).sort(), [
+    ["all", [{ serviceKey: "a", statusCode: 502 }, { serviceKey: "b", statusCode: null }]],
+    ["only-b", [{ serviceKey: "b", statusCode: null }]],
+  ]);
 });

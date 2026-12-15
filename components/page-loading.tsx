@@ -1,7 +1,7 @@
 import { HistoryChartSkeleton } from "@/components/history-chart-skeleton";
 import { defaultHistoryRange, getHistoryRange } from "@/lib/history-range";
 
-type Page = "home" | "history" | "checks" | "incident" | "admin";
+type Page = "home" | "history" | "checks" | "incident" | "admin" | "subscribe";
 
 const labels: Record<Page, string> = {
   home: "Memuat status layanan",
@@ -9,6 +9,7 @@ const labels: Record<Page, string> = {
   checks: "Memuat detail pemeriksaan",
   incident: "Memuat kronologi pembaruan",
   admin: "Memuat halaman pengelola",
+  subscribe: "Memuat pilihan langganan",
 };
 
 export function PageLoading({ page, range = defaultHistoryRange }: { page: Page; range?: ReturnType<typeof getHistoryRange> }) {
