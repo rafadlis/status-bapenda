@@ -100,6 +100,7 @@ button.reference-components-toggle:focus-visible { outline: 2px solid #174b86; o
 .reference-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
 .reference-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .reference-legend i { width: 7px; height: 7px; display: inline-block; border-radius: 1px; }
+.reference-history-unavailable { margin-top: 24px; }
 .reference-history-action { display: flex; justify-content: center; margin: 23px 0 0; }
 .reference-history-action a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 13px; border: 1px solid #d7d9dd; border-radius: 5px; color: #1c1f24; background: #fff; text-decoration: none; font-size: 12px; font-weight: 650; }
 .reference-history-action a:hover { background: #f7f8fa; }

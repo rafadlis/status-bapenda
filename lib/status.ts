@@ -92,7 +92,8 @@ async function queryCurrentStatusRows(db: Db): Promise<CurrentStatusRows> {
  */
 export function loadCurrentStatusRows(): Promise<CurrentStatusRows> | undefined {
   if (!process.env.DATABASE_URL) return undefined;
-  const rows = queryCurrentStatusRows(getDb());
+  // getDb() can throw on a malformed URL; keep that inside the promise so getStatusData reports it.
+  const rows = Promise.resolve().then(() => queryCurrentStatusRows(getDb()));
   // Each getStatusData call that awaits these rows reports a failure itself.
   rows.catch(() => {});
   return rows;

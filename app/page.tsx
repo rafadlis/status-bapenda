@@ -60,6 +60,8 @@ async function LiveStatus({ range }: { range: HistoryRange }) {
   await connection();
   const now = new Date();
   const currentRows = loadCurrentStatusRows();
+  // Start the history aggregation now so it overlaps the headline's queries. getStatusData never rejects.
+  const history = getStatusData(range, now, currentRows);
   const [data, canReport] = await Promise.all([getStatusData(null, now, currentRows), isAdmin()]);
   const active = data.incidents.filter((incident) => incident.state !== "resolved");
   const monitoredIncidents = active.filter(incidentAffectsMonitoring);
@@ -73,27 +75,30 @@ async function LiveStatus({ range }: { range: HistoryRange }) {
     <section className={`reference-overall overall-${state}`} aria-label="Kondisi layanan saat ini"><div className="reference-overall-head"><span className="reference-overall-icon" aria-hidden="true">{state === "operational" ? "✓" : state === "degraded" ? "!" : "?"}</span><h1>{copy.title}</h1></div><div className="reference-overall-body"><p>{copy.detail}</p>{monitoredIncidents[0] && <Link href={`/incidents/${monitoredIncidents[0].id}`}>{monitoredIncidents[0].title}</Link>}</div></section>
 
     <Suspense fallback={<HistoryChartSkeleton range={range} />}>
-      <StatusHistory range={range} now={now} currentRows={currentRows} active={active} monitoredIncidents={monitoredIncidents} canReport={canReport} />
+      <StatusHistory range={range} now={now} history={history} active={active} monitoredIncidents={monitoredIncidents} canReport={canReport} />
     </Suspense>
   </main>;
 }
 
-async function StatusHistory({ range, now, currentRows, active, monitoredIncidents, canReport }: {
+async function StatusHistory({ range, now, history, active, monitoredIncidents, canReport }: {
   range: HistoryRange;
   now: Date;
-  currentRows: ReturnType<typeof loadCurrentStatusRows>;
+  history: Promise<StatusData>;
   active: StatusData["incidents"];
   monitoredIncidents: StatusData["incidents"];
   canReport: boolean;
 }) {
-  const data = await getStatusData(range, now, currentRows);
+  const data = await history;
   const serviceStatuses = data.services.map((service) => ({
     ...service,
     state: monitoredIncidents.some((incident) => incidentAffectsService(incident.serviceKey, service.service.key) && incident.kind !== "maintenance") ? "degraded" as const : service.state,
   }));
 
   return <>
-    <HistoryChart services={serviceStatuses} components={data.components} selectedRange={range.key} now={now} canReport={canReport} />
+    {data.dataError
+      // The headline above can still be current; don't show its components as unknown with empty bars.
+      ? <p className="muted-box reference-history-unavailable">Riwayat pemeriksaan belum dapat dimuat. Muat ulang halaman beberapa saat lagi.</p>
+      : <HistoryChart services={serviceStatuses} components={data.components} selectedRange={range.key} now={now} canReport={canReport} />}
     <div className="reference-history-action"><Link href="/history">Lihat riwayat pembaruan</Link></div>
 
     {active.length > 0 && <section className="reference-updates" aria-labelledby="updates-title"><div className="reference-updates-heading"><h2 id="updates-title">Pembaruan terkini</h2><Link href="/history">Semua riwayat</Link></div><div>{active.map((incident) => <IncidentRow incident={incident} key={incident.id} />)}</div></section>}
