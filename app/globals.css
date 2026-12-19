@@ -4,6 +4,55 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Metric-matched fallbacks for Inter (see app/layout.tsx), so text keeps its line breaks when the web
+ * font swaps in. Same formula as next/font: size-adjust = Inter's average width / the fallback's, then
+ * Inter's ascent (0.96875 em) and descent (0.2412 em) divided by size-adjust. Metrics come from
+ * next/dist/server/capsize-font-metrics.json. Bold faces use the bold widths (Inter 1008, Arial 983,
+ * Roboto 926 per 2048 em). Liberation Sans and Arimo share Arial's metrics.
+ */
+@font-face {
+  font-family: "Inter Fallback Arial";
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"), local("Arimo"), local("Arimo-Regular");
+  font-weight: 400;
+  size-adjust: 107.12%;
+  ascent-override: 90.44%;
+  descent-override: 22.52%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Inter Fallback Arial";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Arimo Bold"), local("Arimo-Bold");
+  font-weight: 700;
+  size-adjust: 102.54%;
+  ascent-override: 94.47%;
+  descent-override: 23.52%;
+  line-gap-override: 0%;
+}
+/*
+ * Android has no Arial; its sans-serif is Roboto. Since Android 12 Roboto is one variable file whose
+ * only names are "Roboto" / "Roboto-Regular", so the bold face ends with local("Roboto"): Chrome sets
+ * its weight axis from font-weight, which gives a real bold. Older Androids match "Roboto Bold" first.
+ */
+@font-face {
+  font-family: "Inter Fallback Roboto";
+  src: local("Roboto"), local("Roboto-Regular"), local("Roboto Regular");
+  font-weight: 400;
+  size-adjust: 107.35%;
+  ascent-override: 90.24%;
+  descent-override: 22.47%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Inter Fallback Roboto";
+  src: local("Roboto Bold"), local("Roboto-Bold"), local("Roboto");
+  font-weight: 700;
+  size-adjust: 108.86%;
+  ascent-override: 88.99%;
+  descent-override: 22.16%;
+  line-gap-override: 0%;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
