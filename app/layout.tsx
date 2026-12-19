@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Inter } from "next/font/google";
+import { Geist_Mono, Inter } from "next/font/google";
 import "./globals.css";
 import "./status-ui.css";
 import "./reference-ui.css";
@@ -8,16 +8,21 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { PantauAnalytics } from "@/components/pantau-analytics";
 import { absoluteUrl, pageMetadata, siteDescription, siteName, siteUrl } from "@/lib/seo";
 
-const inter = Inter({subsets:['latin'],variable:'--font-sans'});
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// next/font's own fallback face uses only local(Arial), which Android and Linux don't have. Without a
+// generic family, text there painted in the default serif font and reflowed when Inter arrived. The
+// metric-matched faces in globals.css cover Arial, its metric clones and Roboto, then sans-serif.
+const inter = Inter({
   subsets: ["latin"],
+  variable: "--font-sans",
+  adjustFontFallback: false,
+  fallback: ["Inter Fallback Arial", "Inter Fallback Roboto", "sans-serif"],
 });
 
+// Only reached through --font-mono, which no page renders today, so don't preload it.
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -35,7 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="id"
-      className={cn("h-full", "antialiased", geistSans.variable, geistMono.variable, "font-sans", inter.variable)}
+      className={cn("h-full", "antialiased", geistMono.variable, "font-sans", inter.variable)}
     >
       <body className="min-h-full flex flex-col"><TooltipProvider>{children}</TooltipProvider><PantauAnalytics /></body>
     </html>
