@@ -12,9 +12,33 @@ if (target !== "production") {
   process.exit(0);
 }
 
-if (!process.env.DATABASE_URL_UNPOOLED && !process.env.DATABASE_URL) {
+const { DATABASE_URL: runtimeUrl, DATABASE_URL_UNPOOLED: migrationUrl } = process.env;
+if (!migrationUrl && !runtimeUrl) {
   console.error("Cannot migrate: DATABASE_URL_UNPOOLED or DATABASE_URL must be set for production builds.");
   process.exit(1);
+}
+
+// drizzle.config.ts prefers DATABASE_URL_UNPOOLED. Migrating it only proves the
+// app is ready if it reaches the same Neon endpoint and database as the
+// DATABASE_URL the app serves from. Neon's pooled host adds "-pooler" to the
+// endpoint ID, so compare the endpoint without it. Never log either URL.
+if (migrationUrl && runtimeUrl) {
+  const target = (url) => {
+    const { hostname, pathname } = new URL(url);
+    const [endpoint, ...domain] = hostname.split(".");
+    return [endpoint.replace(/-pooler$/, ""), ...domain].join(".") + pathname;
+  };
+  let same;
+  try {
+    same = target(migrationUrl) === target(runtimeUrl);
+  } catch {
+    console.error("Cannot migrate: DATABASE_URL or DATABASE_URL_UNPOOLED is not a valid URL.");
+    process.exit(1);
+  }
+  if (!same) {
+    console.error("Cannot migrate: DATABASE_URL_UNPOOLED and DATABASE_URL point to different Neon endpoints or databases.");
+    process.exit(1);
+  }
 }
 
 const drizzleKit = fileURLToPath(new URL("../node_modules/drizzle-kit/bin.cjs", import.meta.url));

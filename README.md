@@ -13,7 +13,7 @@ The page shows the latest status for each service and history ranges from 30 min
 
 `DATABASE_URL` is the pooled Neon URL used by the app. `DATABASE_URL_UNPOOLED` is the direct URL used for migrations. Keep both out of Git. The `@shadcn/lint` plugin is registered in `eslint.config.mjs`.
 
-Vercel production builds apply pending migrations before `next build` (`scripts/migrate-on-deploy.mjs`). It uses `DATABASE_URL_UNPOOLED` when set, otherwise `DATABASE_URL`. A failed migration fails the build, and the previous deployment stays live. The schema changes before the new deployment is promoted, so each migration must also work with the code already live: add columns as nullable or with defaults, and drop or rename only in a later deploy. Preview and local builds skip this step, so migrate the shared Neon preview branch yourself when a preview needs the new schema.
+Vercel production builds apply pending migrations before `next build` (`scripts/migrate-on-deploy.mjs`). It uses `DATABASE_URL_UNPOOLED` when set, otherwise `DATABASE_URL`. When both are set, the build fails unless they reach the same Neon endpoint and database, so migrations never land on a database the app does not serve. A failed migration fails the build, and the previous deployment stays live. The schema changes before the new deployment is promoted, so each migration must also work with the code already live: add columns as nullable or with defaults, and drop or rename only in a later deploy. Preview and local builds skip this step, so migrate the shared Neon preview branch yourself when a preview needs the new schema.
 
 ## Search and link previews
 
