@@ -23,7 +23,29 @@ Vercel production builds apply pending migrations before `next build` (`scripts/
 
 ## Monitoring and updates
 
-The GitHub Actions workflow calls `POST /api/check` on a five-minute schedule. Configure `MONITOR_TOKEN` as both a GitHub Actions repository secret and a Vercel environment variable, and set the `STATUS_URL` repository variable to the Vercel production URL. Vercel Cron calls `GET /api/check` through 96 daily jobs as a backup; set `CRON_SECRET` in Vercel production environment variables. A request checks all six public services, SAPADA integrations, and Simpul PAD components concurrently, records each result in Neon, and returns the results as JSON. The workflow can also be triggered manually.
+The GitHub Actions workflow calls `POST /api/check` on a five-minute schedule. Configure `MONITOR_TOKEN` as both a GitHub Actions repository secret and a Vercel environment variable, and set the `STATUS_URL` repository variable to the Vercel production URL. A Neon schedule trigger also calls `POST /api/check` every five minutes, as described below. Vercel Cron calls `GET /api/check` through 96 daily jobs as a backup; set `CRON_SECRET` in Vercel production environment variables. A request checks all six public services, SAPADA integrations, and Simpul PAD components concurrently, records each result in Neon, and returns the results as JSON. The workflow can also be triggered manually.
+
+### Neon scheduler
+
+`functions/statuscheck.ts` is a Neon Function that a Neon Function Trigger calls on a cron schedule. It runs outside Vercel and GitHub and only asks the status app to run its checks, so check logic and provider credentials stay in the app. It accepts only Neon trigger calls and skips deliveries more than four minutes late. A failed call returns 502, which makes Neon retry it. `pg_cron` is not used because it cannot send HTTP requests and does not run while the database is suspended.
+
+Vercel deployments do not deploy this function. Deploy it with the Neon CLI, with `MONITOR_TOKEN` in the shell set to the same value as in Vercel:
+
+```bash
+bunx neon@latest functions deploy statuscheck --src functions/statuscheck.ts \
+  --env MONITOR_TOKEN="$MONITOR_TOKEN" \
+  --config-var STATUS_URL=https://sapada-status.vercel.app \
+  --project-id super-frog-48036725 --branch main
+```
+
+Then create the schedule once. It is in UTC and falls between the GitHub Actions minutes:
+
+```bash
+bunx neon@latest triggers create --function-slug statuscheck --name status-check --cron '*/5 * * * *' \
+  --project-id super-frog-48036725 --branch main
+```
+
+Each run logs its HTTP status and duration: `bunx neon@latest logs query --source function --service-name neon-function/statuscheck --project-id super-frog-48036725 --branch main`. Pause it with `neon triggers disable <trigger-id>`. Redeploy after changing the function or rotating `MONITOR_TOKEN`. Child branches inherit the trigger disabled. Run `bunx tsx --test functions/statuscheck.test.ts` to verify the handler.
 
 ### WhatsApp failure alerts
 
@@ -73,17 +95,17 @@ All history ranges and the SAPADA parent use a shared 99% success threshold for 
 
 ## Automatic incidents
 
-Both schedulers use `/api/check`. After saving checks, it creates a public incident when a service or SAPADA component has at least three failed observations spanning ten minutes. Observations less than one minute apart do not increase the sample count. A successful check or a monitoring gap over ten minutes restarts failure confirmation. With the nominal five-minute schedule, confirmation takes about ten minutes after the first failure, or roughly ten to fifteen minutes from the actual outage. Scheduler delays can make it later. This duration is a project choice following the pending-alert approach described in [Prometheus alerting rules](https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/).
+All three schedulers use `/api/check`. After saving checks, it creates a public incident when a service or SAPADA component has at least three failed observations spanning ten minutes. Observations less than one minute apart do not increase the sample count. A successful check or a monitoring gap over ten minutes restarts failure confirmation. With the nominal five-minute schedule, confirmation takes about ten minutes after the first failure, or roughly ten to fifteen minutes from the actual outage. Scheduler delays can make it later. This duration is a project choice following the pending-alert approach described in [Prometheus alerting rules](https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/).
 
 The cron job groups confirmed component failures by service into one incident, records an initial timeline update, and marks its default title for optional admin review. Automatic posts and timeline updates have empty descriptions; the system does not generate a cause or explanation. New confirmed component failures extend an open automatic incident. Existing open manual incidents or ongoing maintenance suppress automatic posts for components they already cover. Future scheduled maintenance does not suppress a current failure.
 
-Repeated checks do not create repeated posts. A PostgreSQL transaction lock serializes both schedulers and admin mutations, and each component stores its associated incident. Automatic incidents close to Selesai on the first check that establishes all affected monitors are healthy, with no missing observations or observations older than ten minutes. Closure records the recovery time and a blank timeline update. It preserves any admin-authored description, and admins can continue editing or reopen the post. Manual posts and maintenance remain under admin control. Legacy combined QRIS and payment coverage is respected.
+Repeated checks do not create repeated posts. A PostgreSQL transaction lock serializes the schedulers and admin mutations, and each component stores its associated incident. Automatic incidents close to Selesai on the first check that establishes all affected monitors are healthy, with no missing observations or observations older than ten minutes. Closure records the recovery time and a blank timeline update. It preserves any admin-authored description, and admins can continue editing or reopen the post. Manual posts and maintenance remain under admin control. Legacy combined QRIS and payment coverage is respected.
 
 Closing or deleting a post during an ongoing confirmed failure does not make the next cron recreate it. Deletion clears monitor references and the current failure's confirmation start. After a healthy observation, a new failure must pass the full ten-minute confirmation before another post is created. A monitoring gap over ten minutes restarts failure confirmation. WhatsApp confirmation and sending limits remain independent and unchanged. This management change uses the existing schema and needs no additional migration.
 
 Apply the `automatic_incidents` migration before deploying this code. When test execution is authorized, verify the policy with `INCIDENT_POLICY_TEST_DATABASE_URL` and `bunx tsx --test lib/automatic-incidents.test.ts lib/incident-period.test.ts`. These opt-in database tests use temporary tables inside transactions, create no public incidents, and send no messages. They cover recovery, grouped freshness, deletion and suppression of duplicate posts; period tests cover exact boundaries and invalid ranges. For a scoped typecheck, run `bunx tsc --project tsconfig.automatic-incidents.json --noEmit`.
 
-On the current Vercel Hobby plan, each Cron job runs once per day with timing precision of roughly one hour. The 96 daily jobs add backup checks but cannot guarantee a precise 15-minute interval. GitHub Actions remains the five-minute scheduler; its scheduled runs can be late or skipped under load, and GitHub may disable them in an inactive public repository. The public page marks monitoring as unknown when results stop arriving. The status site and Neon must be reachable for checks to be saved.
+On the current Vercel Hobby plan, each Cron job runs once per day with timing precision of roughly one hour. The 96 daily jobs add backup checks but cannot guarantee a precise 15-minute interval. GitHub Actions scheduled runs can be late or skipped under load, and GitHub may disable them in an inactive public repository. From 14 to 29 November 2026 it ran the workflow only two to five times a day. The Neon trigger covers those gaps with a second five-minute schedule. It still calls the app on Vercel, so no scheduler can record checks while Vercel is down. The public page marks monitoring as unknown when results stop arriving. The status site and Neon must be reachable for checks to be saved.
 
 ## SAPADA in-app notices
 
