@@ -23,6 +23,11 @@ Simpul PAD has separate Login, QRIS, Virtual Account BJB and API components alon
 
 History bar colors summarize the success rate within each bucket. Green means at least 99% of observed checks succeeded, yellow means some succeeded but the rate is below 99%, red means every recorded check failed, and gray means no observations. Tooltips retain exact failure counts even on green bars. This visual threshold does not change the recorded checks, uptime calculation, current status, incident confirmation, or WhatsApp alert policy.
 
+**Banner kondisi layanan**:
+The first box on the public page. It names what is affected in everyday Indonesian ("Pembayaran QRIS di SAPADA terganggu"), or gives a count with the names listed when several parts are affected. Names for the public live in `lib/status-banner.ts`; monitoring rows and admin forms keep the technical component names. It combines failing checks with every unresolved report that affects a monitored component, and links each report's timeline. Amber means some components are disrupted, red means a website, a whole service or all services are, blue means maintenance is in progress without another disruption, green means operational, and gray means a recent result is missing. The icon and headline always state the condition too.
+
+A failing check covered by maintenance in progress counts as maintenance. Scheduled maintenance is listed without changing the state. A failure without a report is labelled as detected by automatic monitoring. The banner calls another payment method working only when that method and the service's website have fresh healthy checks and no unresolved report covers either. The advice in the banner is fixed page text derived from checks and report scope. It is not stored in a report or added to the JSON feed, so automatic reports still have no generated description.
+
 **Informasi layanan**:
 A public report of a disruption or planned maintenance with one update timeline. It can concern one layanan or all monitored layanan. A SAPADA report identifies the affected components; older reports without that selection refer to SAPADA as a whole.
 

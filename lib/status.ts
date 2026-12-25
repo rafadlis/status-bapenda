@@ -77,7 +77,8 @@ async function queryCurrentStatusRows(db: Db): Promise<CurrentStatusRows> {
   const [latestRows, recentIncidents] = await Promise.all([
     Promise.all(monitors.map((service) => skippedComponentKeys.includes(service.key) ? Promise.resolve([] as Check[]) : db.select().from(checks)
       .where(eq(checks.serviceKey, service.key)).orderBy(desc(checks.checkedAt), desc(checks.id)).limit(1))),
-    db.select().from(incidents).orderBy(desc(incidents.createdAt)).limit(30),
+    // Unresolved reports first, so the limit cannot hide an old one that is still active.
+    db.select().from(incidents).orderBy(desc(sql`${incidents.state} <> 'resolved'`), desc(incidents.createdAt)).limit(30),
   ]);
   const updates = recentIncidents.length ? await db.select().from(incidentUpdates)
     .where(inArray(incidentUpdates.incidentId, recentIncidents.map((incident) => incident.id)))
