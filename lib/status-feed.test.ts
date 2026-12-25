@@ -142,3 +142,30 @@ test("version 1 omits status-only incidents while version 2 retains their specif
   assert.deepEqual(mixed.incidents[0].affectedComponentKeys, ["sapada-tte"]);
   assert.deepEqual(mixed.incidents[0].affectedPaymentMethodKeys, []);
 });
+
+test("a failure is confirmed only by an earlier failed check without a recovery between", () => {
+  const at = (seconds: number) => new Date(now.getTime() - seconds * 1000);
+  const feed = (earlier: { seconds: number; ok: boolean }[]) => {
+    const checks = healthy();
+    checks.find((item) => item.serviceKey === "sapada-va-bjb")!.ok = false;
+    return buildStatusFeed([...checks, ...earlier.map((item) => ({
+      serviceKey: "sapada-va-bjb", ok: item.ok, checkedAt: at(item.seconds),
+    }))], [], now, true, 2);
+  };
+  const confirmed = (earlier: { seconds: number; ok: boolean }[]) => {
+    const result = feed(earlier);
+    const payment = result.components[3] as { confirmed?: boolean };
+    const va = result.paymentMethods.find((item) => item.key === "sapada-va-bjb") as { confirmed?: boolean };
+    assert.equal(payment.confirmed, va.confirmed);
+    return va.confirmed;
+  };
+  assert.equal(confirmed([]), false);
+  assert.equal(confirmed([{ seconds: 300, ok: true }]), false);
+  assert.equal(confirmed([{ seconds: 300, ok: false }]), true);
+  assert.equal(confirmed([{ seconds: 5, ok: false }, { seconds: 300, ok: true }]), false);
+  assert.equal(confirmed([{ seconds: 600, ok: false }, { seconds: 300, ok: true }]), false);
+  assert.equal(confirmed([{ seconds: 1200, ok: false }]), false);
+  // Healthy monitors carry no confirmation, and the raw state stays available.
+  assert.ok(!("confirmed" in feed([]).components[0]));
+  assert.equal(feed([]).components[3].state, "degraded");
+});

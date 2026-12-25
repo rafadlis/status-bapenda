@@ -138,6 +138,13 @@ aggregate health and timestamps. Status-only incidents retain their scope in
 version 2 but do not trigger SAPADA warnings. Version 1 omits these incidents
 for older readers.
 
+A failed component or payment row also carries `confirmed`. It is `true` once an
+earlier check at least one minute before also failed, with no healthy check in
+between, inside the 20-minute freshness window. The aggregate payment row is
+confirmed when any of its failed methods is. `state` still reports the latest
+check, so other readers are unchanged; SAPADA's banner waits for confirmation
+because one failed probe request marks every integration as failed.
+
 The response excludes provider URLs, probe errors, credentials and recipient
 data. Its CDN cache lasts 30 seconds, with no stale response window. Failed data
 reads return HTTP 503 and an unavailable/unknown snapshot with no caching. Monitor
