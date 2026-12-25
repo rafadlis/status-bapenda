@@ -29,7 +29,7 @@ function isConfirmedFailure(latest: PublicCheck, checks: PublicCheck[]) {
   });
 }
 
-/** `checks` holds each monitor's latest check first, then its recent ones.
+/** Each monitor's latest check must come first in `checks`; earlier ones confirm it.
  * Explicit public fields only. Provider details and recipient data stay private. */
 export function buildStatusFeed(
   checks: PublicCheck[],

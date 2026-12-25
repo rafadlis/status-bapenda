@@ -11,23 +11,25 @@ export async function GET(request: Request) {
   try {
     const db = getDb();
     const columns = { serviceKey: checks.serviceKey, ok: checks.ok, checkedAt: checks.checkedAt };
-    const [latest, recent, activeIncidents] = await Promise.all([
-      db
-        .selectDistinctOn([checks.serviceKey], columns)
-        .from(checks)
-        .where(inArray(checks.serviceKey, statusFeedMonitorKeys))
-        .orderBy(checks.serviceKey, desc(checks.checkedAt), desc(checks.id)),
-      // Earlier checks that can confirm a fresh failure.
+    const [recent, latest, activeIncidents] = await Promise.all([
+      // One read gives a fresh result and the history that confirms it.
       db
         .select(columns)
         .from(checks)
         .where(and(
           inArray(checks.serviceKey, statusFeedMonitorKeys),
           gt(checks.checkedAt, new Date(Date.now() - 2 * monitorMaxAgeMs)),
-        )),
+        ))
+        .orderBy(desc(checks.checkedAt), desc(checks.id)),
+      // Only used for monitors without a recent check, which are stale.
+      db
+        .selectDistinctOn([checks.serviceKey], columns)
+        .from(checks)
+        .where(inArray(checks.serviceKey, statusFeedMonitorKeys))
+        .orderBy(checks.serviceKey, desc(checks.checkedAt), desc(checks.id)),
       activeStatusIncidentsQuery(db),
     ]);
-    return Response.json(buildStatusFeed([...latest, ...recent], activeIncidents, new Date(), true, version), {
+    return Response.json(buildStatusFeed([...recent, ...latest], activeIncidents, new Date(), true, version), {
       headers: {
         "Cache-Control": "public, max-age=0, s-maxage=30, must-revalidate",
       },
