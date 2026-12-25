@@ -24,7 +24,7 @@ function IncidentFacts({ incident, now, showKind = false }: { incident: BannerIn
 }
 
 export function StatusBanner({ banner, now }: { banner: Banner; now: Date }) {
-  const { tone, headline, affected, notes, incidents, detectedOnly, checkedAt } = banner;
+  const { tone, headline, affected, notes, incidents, unreported, checkedAt } = banner;
   // One unedited automatic report repeats the headline, so its facts fit in the banner itself.
   // Reports written by administrators and simultaneous reports each keep their own titled row.
   const single = incidents.length === 1 && incidents[0].generatedTitle ? incidents[0] : null;
@@ -36,7 +36,7 @@ export function StatusBanner({ banner, now }: { banner: Banner; now: Date }) {
         {affected.length > 0 && <ul className="reference-overall-parts" aria-label="Bagian terdampak">{affected.map((name) => <li key={name}>{name}</li>)}</ul>}
         {notes.map((note) => <p key={note}>{note}</p>)}
         {single && <IncidentFacts incident={single} now={now} />}
-        {detectedOnly && <p className="reference-overall-facts">Terdeteksi oleh pemantauan otomatis. Belum ada laporan gangguan.</p>}
+        {unreported && <p className="reference-overall-facts">{unreported}</p>}
       </div>
     </div>
     {!single && incidents.length > 0 && <ul className="reference-overall-reports" aria-label="Laporan aktif">{incidents.map((incident) => <li key={incident.id}>

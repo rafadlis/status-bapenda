@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lt, ne, sql } from "drizzle-orm";
 import { getDb } from "./db";
 import { checks, incidents, incidentUpdates } from "./db/schema";
 import { defaultHistoryRange, getHistoryRange, getHistoryWindow } from "./history-range";
@@ -69,25 +69,25 @@ function groupMonitors(monitors: ServiceStatus[], overallHistories: Map<string, 
 type Db = ReturnType<typeof getDb>;
 type CurrentStatusRows = {
   latestRows: Check[][];
-  recentIncidents: (typeof incidents.$inferSelect)[];
+  activeIncidents: (typeof incidents.$inferSelect)[];
   updates: (typeof incidentUpdates.$inferSelect)[];
 };
 
 async function queryCurrentStatusRows(db: Db): Promise<CurrentStatusRows> {
-  const [latestRows, recentIncidents] = await Promise.all([
+  const [latestRows, activeIncidents] = await Promise.all([
     Promise.all(monitors.map((service) => skippedComponentKeys.includes(service.key) ? Promise.resolve([] as Check[]) : db.select().from(checks)
       .where(eq(checks.serviceKey, service.key)).orderBy(desc(checks.checkedAt), desc(checks.id)).limit(1))),
-    // Unresolved reports first, so the limit cannot hide an old one that is still active.
-    db.select().from(incidents).orderBy(desc(sql`${incidents.state} <> 'resolved'`), desc(incidents.createdAt)).limit(30),
+    // Unresolved reports only, without a limit that could hide an old one that is still active.
+    db.select().from(incidents).where(ne(incidents.state, "resolved")).orderBy(desc(incidents.createdAt)),
   ]);
-  const updates = recentIncidents.length ? await db.select().from(incidentUpdates)
-    .where(inArray(incidentUpdates.incidentId, recentIncidents.map((incident) => incident.id)))
+  const updates = activeIncidents.length ? await db.select().from(incidentUpdates)
+    .where(inArray(incidentUpdates.incidentId, activeIncidents.map((incident) => incident.id)))
     .orderBy(desc(incidentUpdates.createdAt), desc(incidentUpdates.id)) : [];
-  return { latestRows, recentIncidents, updates };
+  return { latestRows, activeIncidents, updates };
 }
 
 /**
- * Starts the queries behind the current status: the latest check of each monitor and recent incidents.
+ * Starts the queries behind the current status: the latest check of each monitor and unresolved incidents.
  * Pass the result to several getStatusData calls in one request, so the headline can render before the
  * slower history aggregation finishes without querying the latest checks twice.
  */
@@ -150,7 +150,7 @@ export async function getStatusData(range: HistoryRange | null = defaultHistoryR
       const failures = failureIds.length ? await db.select().from(checks).where(inArray(checks.id, failureIds)) : [];
       return { aggregateRows, overallRows, failures };
     });
-    const [{ latestRows, recentIncidents, updates }, { aggregateRows, overallRows, failures }] = await Promise.all([
+    const [{ latestRows, activeIncidents, updates }, { aggregateRows, overallRows, failures }] = await Promise.all([
       currentRows ?? queryCurrentStatusRows(db),
       historyRows,
     ]);
@@ -183,7 +183,7 @@ export async function getStatusData(range: HistoryRange | null = defaultHistoryR
     const grouped = groupMonitors(monitorStatuses, overallHistories);
     const state: PublicStatus = grouped.services.some((service) => service.state === "degraded") ? "degraded"
       : grouped.services.some((service) => service.state === "unknown") ? "unknown" : "operational";
-    return { state, ...grouped, incidents: recentIncidents.map((incident) => ({
+    return { state, ...grouped, incidents: activeIncidents.map((incident) => ({
       ...incident,
       updates: updates.filter((update) => update.incidentId === incident.id),
     })), dataError: false };

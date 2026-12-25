@@ -26,8 +26,8 @@ export type StatusBanner = {
   affected: string[];
   notes: string[];
   incidents: BannerIncident[];
-  /** A failure seen by monitoring that no public incident report explains yet. */
-  detectedOnly: boolean;
+  /** Set when monitoring sees a failure that no public incident report covers yet. */
+  unreported: string | null;
   checkedAt: Date | null;
 };
 
@@ -197,7 +197,7 @@ export function buildStatusBanner(data: Pick<StatusData, "services" | "component
       generatedTitle: incident.automatic && incident.titleReviewRequired,
       affected: incidentAffectedNames(incident),
     })),
-    detectedOnly: brokenParts.length > 0 && disruptions.length === 0,
+    unreported: unreportedNote(failed.filter((monitor) => !covered(disruptions, monitor)), disruptions.length > 0),
     checkedAt: monitors.reduce<Date | null>((latest, { latest: check }) => check && (!latest || check.checkedAt > latest) ? check.checkedAt : latest, null),
   };
 
@@ -218,6 +218,13 @@ export function buildStatusBanner(data: Pick<StatusData, "services" | "component
   if (hiddenFailures.length) notes.push(`Pemeriksaan terakhir gagal pada ${nameList(hiddenFailures.map((part) => partLabel(part, true)), `${hiddenFailures.length} bagian`)}.`);
   if (unknown.length) notes.push(`Belum ada hasil pemeriksaan terbaru untuk ${nameList(unknownNames, `${unknown.length} bagian lain`)}.`);
   return { ...result, headline: `${subject(parts)} ${tone === "maintenance" ? "sedang dalam pemeliharaan" : "terganggu"}`, notes };
+}
+
+function unreportedNote(failed: ServiceStatus[], otherReports: boolean) {
+  if (!failed.length) return null;
+  if (!otherReports) return "Terdeteksi oleh pemantauan otomatis. Belum ada laporan gangguan.";
+  const names = failed.flatMap((monitor) => monitorPart(monitor.service.key)).map((part) => partLabel(part, true));
+  return `Terdeteksi oleh pemantauan otomatis, belum ada laporan: ${nameList(names, `${names.length} bagian`)}.`;
 }
 
 function incidentAffectedNames(incident: Incident) {

@@ -69,10 +69,17 @@ describe("status banner", () => {
     const payments = buildStatusBanner(status({ "sapada-qris-generate": "degraded", "sapada-va-bjb": "degraded" }));
     assert.equal(payments.headline, "2 metode pembayaran di SAPADA terganggu");
     assert.deepEqual(payments.affected, ["Pembayaran QRIS", "Pembayaran Virtual Account BJB"]);
-    assert.equal(payments.detectedOnly, true);
+    assert.equal(payments.unreported, "Terdeteksi oleh pemantauan otomatis. Belum ada laporan gangguan.");
     const mixed = buildStatusBanner(status({ "sapada-tte": "degraded", "simpul-pad-login": "degraded" }));
     assert.equal(mixed.headline, "2 bagian di 2 layanan terganggu");
     assert.deepEqual(mixed.affected, ["Tanda tangan elektronik di SAPADA", "Login di Simpul PAD"]);
+  });
+
+  test("labels only the failures that no report covers", () => {
+    const tte = incident({ affectedComponentKeys: ["sapada-tte"] });
+    assert.equal(buildStatusBanner(status({ "sapada-tte": "degraded" }, [tte])).unreported, null);
+    assert.equal(buildStatusBanner(status({ "sapada-tte": "degraded", "sapada-va-bjb": "degraded" }, [tte])).unreported,
+      "Terdeteksi oleh pemantauan otomatis, belum ada laporan: Pembayaran Virtual Account BJB di SAPADA.");
   });
 
   test("uses the outage tone when a whole site or service is affected", () => {
