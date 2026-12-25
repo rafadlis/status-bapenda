@@ -57,3 +57,7 @@ lines are cached, and only changed lines (and their neighbours) are paid for aga
 Look at `contact.png` and `semua-thumbnail.png` before handing a kit back. Video files never
 go in the repository. Upload to YouTube only on the owner's OK, following the kit's
 `UPLOAD.md`.
+
+The status page links to the video from the legend above the bars. YouTube cannot replace a
+video in place, so after uploading a new version change the address in
+`components/status-video-link.tsx`.

@@ -1,5 +1,6 @@
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import { StatusVideoLinkPlaceholder } from "@/components/status-video-link";
 import { getHistoryRange } from "@/lib/history-range";
 import { services } from "@/lib/services";
 import { getServiceComponents } from "@/lib/components";
@@ -12,7 +13,7 @@ export function HistoryChartSkeleton({ range, overlay = false }: {
   return <div className={overlay ? "chart-loading-overlay" : "reference-system-card chart-loading-card"} role="status" aria-live="polite" data-testid="history-chart-skeleton">
     <span className="visually-hidden">Memuat status {range.label} terakhir…</span>
     <div className="reference-system-head"><h2>Status sistem</h2><span className="chart-loading-range">{range.label} terakhir</span></div>
-    <div className="reference-service-legend"><div className="reference-legend" aria-hidden="true">{historyBarLegend.map((item) => <span key={item.state}><i className={`reference-bar-${item.state}`} />{item.label}</span>)}</div></div>
+    <div className="reference-service-legend"><div className="reference-legend" aria-hidden="true">{historyBarLegend.map((item) => <span key={item.state}><i className={`reference-bar-${item.state}`} />{item.label}</span>)}</div><StatusVideoLinkPlaceholder /></div>
     {services.map((service) => {
       const componentCount = getServiceComponents(service.key).length;
       return <div className="reference-service" key={service.key}>

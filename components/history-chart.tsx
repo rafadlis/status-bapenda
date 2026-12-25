@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { ComponentDisclosure, ComponentDisclosurePanel, ComponentDisclosureToggle } from "@/components/component-disclosure";
 import { HistoryRangeMenu } from "@/components/history-range-menu";
 import { HistoryBars, type HistoryBar } from "@/components/history-bars";
+import { StatusVideoLink } from "@/components/status-video-link";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatCheckResult } from "@/lib/check-result";
 import { getHistoryRange, getHistoryWindow } from "@/lib/history-range";
@@ -21,7 +22,7 @@ export function HistoryChart({ services, components, selectedRange, now, canRepo
   const range = getHistoryRange(selectedRange);
   return <section className="reference-system-card" aria-labelledby="system-status-title">
     <div className="reference-system-head"><h2 id="system-status-title">Status sistem</h2><HistoryRangeMenu key={range.key} selectedRange={range.key} /></div>
-    <div className="reference-service-legend"><div className="reference-legend" aria-label="Legenda pemeriksaan">{historyBarLegend.map((item) => <span key={item.state}><i className={`reference-bar-${item.state}`} aria-hidden="true" />{item.label}</span>)}</div></div>
+    <div className="reference-service-legend"><div className="reference-legend" aria-label="Legenda pemeriksaan">{historyBarLegend.map((item) => <span key={item.state}><i className={`reference-bar-${item.state}`} aria-hidden="true" />{item.label}</span>)}</div><StatusVideoLink /></div>
     {services.map((service) => {
       const serviceComponents = components.filter((component) => component.service.key === service.service.key
         || ("parentKey" in component.service && component.service.parentKey === service.service.key));

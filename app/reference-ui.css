@@ -106,7 +106,7 @@ button.reference-components-toggle:focus-visible { outline: 2px solid #174b86; o
 .reference-check-tooltip strong { font-weight: 700; }
 .reference-tooltip-action { opacity: .7; }
 .reference-bar-axis { display: flex; justify-content: space-between; gap: 10px; margin: 8px 0 0; color: #9aa4af; font-size: 10px; }
-.reference-service-legend { padding: 9px 16px; border-bottom: 1px solid var(--reference-line); color: #7a8392; font-size: 11px; line-height: 1.55; }
+.reference-service-legend { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; padding: 9px 16px; border-bottom: 1px solid var(--reference-line); color: #7a8392; font-size: 11px; line-height: 1.55; }
 .chart-loading-overlay { position: absolute; z-index: 5; inset: 0; border-radius: 8px; background: #fff; box-shadow: 0 1px 4px #20202b0a; overflow: hidden; }
 .chart-loading-card { overflow: hidden; }
 .chart-loading-range { color: #8a91a0; font-size: 12px; }
@@ -116,6 +116,10 @@ button.reference-components-toggle:focus-visible { outline: 2px solid #174b86; o
 .reference-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
 .reference-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .reference-legend i { width: 7px; height: 7px; display: inline-block; border-radius: 1px; }
+.reference-video-link { position: relative; display: inline-flex; align-items: center; gap: 5px; min-height: 24px; color: #174b86; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.reference-video-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.reference-video-link svg { width: 14px; height: 14px; flex: none; }
+@media (pointer: coarse) { .reference-video-link::after { content: ""; position: absolute; inset: -10px 0; } }
 .reference-history-unavailable { margin-top: 24px; }
 .reference-history-action { display: flex; justify-content: center; margin: 23px 0 0; }
 .reference-history-action a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 13px; border: 1px solid #d7d9dd; border-radius: 5px; color: #1c1f24; background: #fff; text-decoration: none; font-size: 12px; font-weight: 650; }
