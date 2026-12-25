@@ -151,7 +151,7 @@ function workingPaymentNotes(parts: Part[], monitors: ServiceStatus[], active: I
       return method && !affectedIds.has(component.key) && works(component.key) ? [method] : [];
     });
     if (!methods.length) return [];
-    return [`Metode pembayaran lain${severalServices ? ` di ${getService(serviceKey)?.name}` : ""} yang masih berfungsi: ${listFormat.format(methods)}.`];
+    return [`${parts.every((part) => part.payment) ? "Metode lain" : "Metode pembayaran lain"}${severalServices ? ` di ${getService(serviceKey)?.name}` : ""} yang masih berfungsi: ${listFormat.format(methods)}.`];
   });
 }
 
@@ -222,9 +222,9 @@ export function buildStatusBanner(data: Pick<StatusData, "services" | "component
 
 function unreportedNote(failed: ServiceStatus[], otherReports: boolean) {
   if (!failed.length) return null;
-  if (!otherReports) return "Terdeteksi oleh pemantauan otomatis. Belum ada laporan gangguan.";
+  if (!otherReports) return "Terdeteksi otomatis, belum ada laporan.";
   const names = failed.flatMap((monitor) => monitorPart(monitor.service.key)).map((part) => partLabel(part, true));
-  return `Terdeteksi oleh pemantauan otomatis, belum ada laporan: ${nameList(names, `${names.length} bagian`)}.`;
+  return `Terdeteksi otomatis, belum ada laporan: ${nameList(names, `${names.length} bagian`)}.`;
 }
 
 function incidentAffectedNames(incident: Incident) {

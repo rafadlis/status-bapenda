@@ -45,7 +45,7 @@ describe("status banner", () => {
     assert.equal(banner.tone, "partial");
     assert.equal(banner.headline, "Pembayaran QRIS di SAPADA terganggu");
     assert.deepEqual(banner.affected, []);
-    assert.deepEqual(banner.notes, ["Metode pembayaran lain yang masih berfungsi: Virtual Account BJB dan Kode Bayar."]);
+    assert.deepEqual(banner.notes, ["Metode lain yang masih berfungsi: Virtual Account BJB dan Kode Bayar."]);
     const html = render(data);
     assert.match(html, /Sedang diselidiki<\/strong> · Mulai <time[^>]*>23 Des, 20\.05 WIB/);
     assert.match(html, /Diperiksa <time[^>]*>25 Des, 09\.10 WIB/);
@@ -69,7 +69,7 @@ describe("status banner", () => {
     const payments = buildStatusBanner(status({ "sapada-qris-generate": "degraded", "sapada-va-bjb": "degraded" }));
     assert.equal(payments.headline, "2 metode pembayaran di SAPADA terganggu");
     assert.deepEqual(payments.affected, ["Pembayaran QRIS", "Pembayaran Virtual Account BJB"]);
-    assert.equal(payments.unreported, "Terdeteksi oleh pemantauan otomatis. Belum ada laporan gangguan.");
+    assert.equal(payments.unreported, "Terdeteksi otomatis, belum ada laporan.");
     const mixed = buildStatusBanner(status({ "sapada-tte": "degraded", "simpul-pad-login": "degraded" }));
     assert.equal(mixed.headline, "2 bagian di 2 layanan terganggu");
     assert.deepEqual(mixed.affected, ["Tanda tangan elektronik di SAPADA", "Login di Simpul PAD"]);
@@ -79,7 +79,7 @@ describe("status banner", () => {
     const tte = incident({ affectedComponentKeys: ["sapada-tte"] });
     assert.equal(buildStatusBanner(status({ "sapada-tte": "degraded" }, [tte])).unreported, null);
     assert.equal(buildStatusBanner(status({ "sapada-tte": "degraded", "sapada-va-bjb": "degraded" }, [tte])).unreported,
-      "Terdeteksi oleh pemantauan otomatis, belum ada laporan: Pembayaran Virtual Account BJB di SAPADA.");
+      "Terdeteksi otomatis, belum ada laporan: Pembayaran Virtual Account BJB di SAPADA.");
   });
 
   test("uses the outage tone when a whole site or service is affected", () => {

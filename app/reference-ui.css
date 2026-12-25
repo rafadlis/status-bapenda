@@ -48,6 +48,7 @@
 .reference-overall-parts li { padding: 1px 9px; border: 1px solid var(--overall-line); border-radius: 999px; background: #fff; font-size: 12px; font-weight: 600; }
 .reference-overall-copy .reference-overall-facts { margin-top: 6px; }
 .reference-overall-facts { color: var(--overall-muted); font-size: 12px; line-height: 1.5; }
+.reference-overall time { white-space: nowrap; }
 .reference-overall-facts strong { color: var(--overall-text); font-weight: 650; }
 .reference-overall-reports { margin: 0; padding: 0; list-style: none; }
 .reference-overall-reports li { padding: 10px 16px; border-top: 1px solid var(--overall-line); }
