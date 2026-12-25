@@ -11,7 +11,7 @@ import { AdminIncidentDeleteDialog } from "@/components/admin-incident-delete-di
 import { isAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { incidents, incidentUpdates } from "@/lib/db/schema";
-import { kindLabel, stateLabel } from "@/lib/incident";
+import { incidentStartedAt, kindLabel, stateLabel } from "@/lib/incident";
 import { affectedComponentNames } from "@/lib/incident-components";
 import { getIncidentServices, incidentServiceLabel } from "@/lib/incident-service";
 import { formatJakarta } from "@/lib/status";
@@ -85,9 +85,7 @@ async function IncidentContent({ params }: IncidentProps) {
   const affectedComponents = affectedComponentNames(incident.affectedComponentKeys);
   const resolved = incident.state === "resolved";
   const maintenance = incident.kind === "maintenance";
-  const affectedAt = maintenance
-    ? [...updates].reverse().find((update) => update.state === "in_progress")?.createdAt ?? incident.createdAt
-    : incident.createdAt;
+  const affectedAt = incidentStartedAt({ ...incident, updates });
   const now = new Date();
   const resolvedAt = resolved ? incident.resolvedAt ?? latestAt : null;
   const activityEnd = resolvedAt ?? now;

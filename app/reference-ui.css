@@ -30,19 +30,35 @@
 .header-subscribe:focus-visible, .reference-site a:focus-visible, .reference-site summary:focus-visible { outline: 2px solid #174b86; outline-offset: 3px; }
 
 .reference-main { padding: 24px 0 70px; }
-.reference-overall { border: 1px solid; border-radius: 8px; overflow: hidden; }
-.reference-overall-head { display: flex; align-items: center; min-height: 55px; gap: 10px; padding: 10px 16px; }
-.reference-overall-icon { width: 16px; height: 16px; display: grid; place-items: center; flex: none; border-radius: 50%; color: white; font-size: 11px; line-height: 1; font-weight: 750; }
-.reference-overall h1 { font-size: 15px; line-height: 1.4; font-weight: 700; margin: 0; letter-spacing: -.015em; }
-.reference-overall-body { min-height: 52px; padding: 16px; background: #fff; font-size: 13px; line-height: 1.5; }
-.reference-overall-body p { margin: 0; }
-.reference-overall-body a { display: inline-block; margin-top: 5px; color: inherit; text-underline-offset: 2px; font-weight: 650; }
-.reference-overall.overall-operational { border-color: #31cba7; background: #d7f6eb; color: #161b1a; }
-.reference-overall.overall-operational .reference-overall-icon { background: var(--reference-green); }
-.reference-overall.overall-degraded { border-color: #f18b8e; background: #ffe9e9; color: #251619; }
-.reference-overall.overall-degraded .reference-overall-icon { background: var(--reference-red); }
-.reference-overall.overall-unknown { border-color: #afbbc7; background: #eef2f6; color: #253547; }
-.reference-overall.overall-unknown .reference-overall-icon { background: #849bad; }
+/* The minimum height fits one automatic disruption. The loading placeholder uses the same box, so the
+   chart below stays in place unless several parts or reports need extra rows. */
+.reference-overall { --overall-line: #d5dde4; --overall-tint: #eff3f6; --overall-text: #1d2b38; --overall-muted: #4c5f70; --overall-chip: #5d7386; display: flex; flex-direction: column; min-height: 140px; border: 1px solid var(--overall-line); border-radius: 8px; overflow: hidden; background: var(--overall-tint); color: var(--overall-text); }
+.reference-overall.overall-operational { --overall-line: #b5e3d2; --overall-tint: #e6f8f1; --overall-text: #10231d; --overall-muted: #2f5d4e; --overall-chip: #12805f; }
+.reference-overall.overall-partial { --overall-line: #f0d28f; --overall-tint: #fff6e0; --overall-text: #33240a; --overall-muted: #6b4e12; --overall-chip: #b45f06; }
+.reference-overall.overall-outage { --overall-line: #f3b4b6; --overall-tint: #ffeded; --overall-text: #34100f; --overall-muted: #7c2d31; --overall-chip: #c62f37; }
+.reference-overall.overall-maintenance { --overall-line: #bcd3ec; --overall-tint: #eaf2fb; --overall-text: #12263d; --overall-muted: #365577; --overall-chip: #1f5fa8; }
+.reference-overall-head { display: flex; flex: 1; align-items: center; gap: 14px; padding: 14px 16px; }
+.reference-overall-icon { width: 36px; height: 36px; display: grid; place-items: center; flex: none; border-radius: 50%; background: var(--overall-chip); color: #fff; }
+.reference-overall-icon svg { width: 20px; height: 20px; }
+.overall-partial .reference-overall-head, .overall-outage .reference-overall-head, .overall-maintenance .reference-overall-head { align-items: flex-start; }
+.reference-overall-copy { flex: 1; min-width: 0; font-size: 13px; line-height: 1.5; }
+.reference-overall h1 { margin: 0; font-size: 16px; line-height: 1.35; font-weight: 700; letter-spacing: -.015em; overflow-wrap: anywhere; }
+.reference-overall-copy p { margin: 4px 0 0; }
+.reference-overall-parts { display: flex; flex-wrap: wrap; gap: 5px 6px; margin: 8px 0; padding: 0; list-style: none; }
+.reference-overall-parts li { padding: 1px 9px; border: 1px solid var(--overall-line); border-radius: 999px; background: #fff; font-size: 12px; font-weight: 600; }
+.reference-overall-copy .reference-overall-facts { margin-top: 6px; }
+.reference-overall-facts { color: var(--overall-muted); font-size: 12px; line-height: 1.5; }
+.reference-overall time, .reference-overall-facts span { white-space: nowrap; }
+.reference-overall-facts strong { color: var(--overall-text); font-weight: 650; }
+.reference-overall-reports { margin: 0; padding: 0; list-style: none; }
+.reference-overall-reports li { padding: 10px 16px; border-top: 1px solid var(--overall-line); }
+.reference-overall-reports p { margin: 0; }
+.reference-overall-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 14px; min-height: 38px; padding: 6px 16px; border-top: 1px solid var(--overall-line); color: var(--overall-muted); font-size: 12px; line-height: 1.5; }
+.reference-overall-link { display: inline-flex; align-items: center; gap: 3px; min-height: 24px; color: var(--overall-text); font-size: 12px; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.reference-overall-reports .reference-overall-link { font-size: 13px; }
+.reference-overall-link:hover { text-decoration-thickness: 2px; }
+.reference-overall-link svg { width: 14px; height: 14px; flex: none; }
+@media (forced-colors: active) { .reference-overall-icon { border: 1px solid CanvasText; color: CanvasText; } }
 
 .reference-system-card { position: relative; margin-top: 24px; border: 1px solid #e0e1e5; border-radius: 8px; box-shadow: 0 1px 4px #20202b0a; }
 .reference-system-head { min-height: 54px; display: flex; align-items: center; gap: 20px; padding: 12px 16px; border-bottom: 1px solid var(--reference-line); }
@@ -190,7 +206,10 @@ button.reference-components-toggle:focus-visible { outline: 2px solid #174b86; o
 
 .page-loading { min-height: 350px; padding-top: 24px; padding-bottom: 72px; }
 .loading-card { border: 1px solid #e5e8ec; border-radius: 8px; padding: 18px 16px; }
-.loading-overall { min-height: 110px; }
+.reference-overall.loading-overall { --overall-line: #e5e8ec; --overall-tint: #fff; --overall-chip: #edf0f3; }
+.loading-overall .loading-body { margin-bottom: 0; }
+.loading-overall .loading-title { margin-bottom: 10px; }
+.loading-check.loading-line { width: 160px; height: 12px; margin: 0; }
 .loading-system { margin-top: 24px; min-height: 148px; }
 .loading-incident-summary { min-height: 180px; }
 .loading-incident-section { min-height: 130px; margin-top: 24px; }
@@ -216,6 +235,11 @@ button.reference-components-toggle:focus-visible { outline: 2px solid #174b86; o
   .reference-site .site-header-inner { min-height: 62px; }
   .reference-site .brand-copy strong { font-size: 18px; }
   .header-subscribe { padding: 0 9px; font-size: 11px; }
+  .reference-overall { min-height: 180px; }
+  .reference-overall-head { gap: 12px; padding: 14px; }
+  .reference-overall-icon { width: 32px; height: 32px; }
+  .reference-overall-icon svg { width: 18px; height: 18px; }
+  .reference-overall-foot, .reference-overall-reports li { padding-inline: 14px; }
   .reference-service-head { flex-wrap: wrap; gap: 5px; }
   .reference-service-domain { flex-basis: 100%; padding-left: 24px; }
   .reference-uptime { margin-left: 24px; }

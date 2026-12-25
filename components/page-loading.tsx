@@ -17,7 +17,10 @@ export function PageLoading({ page, range = defaultHistoryRange }: { page: Page;
   return <main className={`site-width page-loading ${reference ? `reference-${page === "home" ? "main" : page === "incident" ? "incident-page" : "history-page"}` : "subpage-main"}`} role="status" aria-live="polite">
     <span className="visually-hidden">{labels[page]}…</span>
     {page === "home" ? <>
-      <div className="loading-card loading-overall"><span className="loading-line loading-title" /><span className="loading-line loading-body" /></div>
+      <div className="reference-overall loading-overall">
+        <div className="reference-overall-head"><span className="reference-overall-icon" /><div className="reference-overall-copy"><span className="loading-line loading-title" /><span className="loading-line loading-body" /></div></div>
+        <div className="reference-overall-foot"><span className="loading-line loading-check" /></div>
+      </div>
       <HistoryChartSkeleton range={range} />
     </> : page === "incident" ? <>
       <span className="loading-line loading-short" />

@@ -149,6 +149,10 @@ Focused checks are `bun run test:status-feed`,
 `node node_modules/typescript/bin/tsc --noEmit -p tsconfig.incident-message-check.json`, and
 `bun run lint -- app/api/status/route.ts lib/status-feed-query.ts lib/status-feed-query.test.ts`.
 
+## Status banner
+
+`lib/status-banner.ts` turns the latest checks and unresolved reports into the banner shown by `components/status-banner.tsx`. A new component needs a public name there; the typecheck fails without one. Its tests are in `lib/status-banner.test.tsx`: `bunx tsx --test lib/status-banner.test.tsx`.
+
 ## Subscriptions
 
 `/subscribe` builds an RSS link for one or more components, such as `/rss.xml?component=sapada-tte&component=simpul-pad-login`. A key is a service key (that service's website, or the whole service when it has no sub components) or a component key. Selecting nothing or everything returns the full feed. A filtered feed still includes reports for all services and reports that name no component, because those affect every component of the service. Legacy combined Payment API and QRIS reports appear in feeds for the payment methods they covered. Unknown keys return HTTP 400.

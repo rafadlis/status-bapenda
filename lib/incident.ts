@@ -33,3 +33,10 @@ export function kindLabel(kind: string) {
 export function initialState(kind: IncidentKind): IncidentState {
   return kind === "maintenance" ? "scheduled" : "investigating";
 }
+
+/** When the event itself began: maintenance starts once it is in progress, not when it is announced. */
+export function incidentStartedAt(incident: { kind: string; createdAt: Date; updates: { state: string; createdAt: Date }[] }) {
+  if (incident.kind !== "maintenance") return incident.createdAt;
+  // Updates are ordered newest first.
+  return [...incident.updates].reverse().find((update) => update.state === "in_progress")?.createdAt ?? incident.createdAt;
+}

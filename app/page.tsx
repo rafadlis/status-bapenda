@@ -7,11 +7,13 @@ import { HistoryChart } from "@/components/history-chart";
 import { HistoryChartSkeleton } from "@/components/history-chart-skeleton";
 import { IncidentRow } from "@/components/incident-row";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
+import { StatusBanner } from "@/components/status-banner";
 import { PageLoading } from "@/components/page-loading";
 import { getHistoryRange } from "@/lib/history-range";
 import { incidentAffectsService } from "@/lib/incident-service";
 import { incidentAffectsMonitoring } from "@/lib/incident-components";
 import { getStatusData, loadCurrentStatusRows } from "@/lib/status";
+import { buildStatusBanner } from "@/lib/status-banner";
 import { isAdmin } from "@/lib/auth";
 import { absoluteUrl, pageMetadata, serializeJsonLd, siteDescription, siteName } from "@/lib/seo";
 
@@ -65,14 +67,9 @@ async function LiveStatus({ range }: { range: HistoryRange }) {
   const [data, canReport] = await Promise.all([getStatusData(null, now, currentRows), isAdmin()]);
   const active = data.incidents.filter((incident) => incident.state !== "resolved");
   const monitoredIncidents = active.filter(incidentAffectsMonitoring);
-  const hasDisruption = monitoredIncidents.some((incident) => incident.kind !== "maintenance");
-  const state = hasDisruption || data.state === "degraded" ? "degraded" : data.state;
-  const copy = state === "degraded" ? { title: "Layanan sedang terganggu", detail: "Satu atau lebih layanan atau integrasi bermasalah. Lihat status tiap komponen dan pembaruan pengelola di bawah." }
-    : state === "operational" ? { title: "Semua layanan beroperasi", detail: "Tidak ada gangguan yang diketahui pada layanan dan integrasi yang dipantau." }
-      : { title: "Status belum dapat dipastikan", detail: "Setidaknya satu layanan atau integrasi belum memiliki pemeriksaan terbaru. Status akan diperbarui setelah pemeriksaan berikutnya." };
 
   return <main className="site-width reference-main">
-    <section className={`reference-overall overall-${state}`} aria-label="Kondisi layanan saat ini"><div className="reference-overall-head"><span className="reference-overall-icon" aria-hidden="true">{state === "operational" ? "✓" : state === "degraded" ? "!" : "?"}</span><h1>{copy.title}</h1></div><div className="reference-overall-body"><p>{copy.detail}</p>{monitoredIncidents[0] && <Link href={`/incidents/${monitoredIncidents[0].id}`}>{monitoredIncidents[0].title}</Link>}</div></section>
+    <StatusBanner banner={buildStatusBanner(data)} now={now} />
 
     <Suspense fallback={<HistoryChartSkeleton range={range} />}>
       <StatusHistory range={range} now={now} history={history} active={active} monitoredIncidents={monitoredIncidents} canReport={canReport} />
