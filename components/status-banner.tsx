@@ -20,7 +20,7 @@ function BannerTime({ date, now }: { date: Date; now: Date }) {
 }
 
 function IncidentFacts({ incident, now, showKind = false }: { incident: BannerIncident; now: Date; showKind?: boolean }) {
-  return <p className="reference-overall-facts">{showKind && <>{kindLabel(incident.kind)} · </>}<strong>{stateLabel(incident.state)}</strong> · {incident.state === "scheduled" ? "Diumumkan" : "Mulai"} <BannerTime date={incident.startedAt} now={now} /></p>;
+  return <p className="reference-overall-facts">{showKind && <>{kindLabel(incident.kind)} · </>}<strong>{stateLabel(incident.state)}</strong> · <span>{incident.state === "scheduled" ? "Diumumkan" : "Mulai"} <BannerTime date={incident.startedAt} now={now} /></span></p>;
 }
 
 export function StatusBanner({ banner, now }: { banner: Banner; now: Date }) {

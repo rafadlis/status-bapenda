@@ -47,7 +47,7 @@ describe("status banner", () => {
     assert.deepEqual(banner.affected, []);
     assert.deepEqual(banner.notes, ["Metode lain yang masih berfungsi: Virtual Account BJB dan Kode Bayar."]);
     const html = render(data);
-    assert.match(html, /Sedang diselidiki<\/strong> · Mulai <time[^>]*>23 Des, 20\.05 WIB/);
+    assert.match(html, /Sedang diselidiki<\/strong> · <span>Mulai <time[^>]*>23 Des, 20\.05 WIB/);
     assert.match(html, /Diperiksa <time[^>]*>25 Des, 09\.10 WIB/);
     assert.match(html, /href="\/incidents\/81"/);
     assert.doesNotMatch(html, /Generate QRIS/);
@@ -105,7 +105,7 @@ describe("status banner", () => {
     const html = render(status({}, [maintenance({ state: "scheduled", serviceKey: "bapenda", affectedComponentKeys: null }), incident(),
       incident({ id: 82, serviceKey: "simpul-pad", affectedComponentKeys: ["simpul-pad-login"], title: "Gangguan terdeteksi pada Simpul PAD" })]));
     assert.deepEqual([...html.matchAll(/href="\/incidents\/(\d+)"/g)].map((match) => match[1]), ["81", "82", "90"]);
-    assert.match(html, /Pemeliharaan · <strong>Dijadwalkan<\/strong> · Diumumkan/);
+    assert.match(html, /Pemeliharaan · <strong>Dijadwalkan<\/strong> · <span>Diumumkan/);
   });
 
   test("shows maintenance in progress separately from failures", () => {

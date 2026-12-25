@@ -38,9 +38,9 @@
 .reference-overall.overall-outage { --overall-line: #f3b4b6; --overall-tint: #ffeded; --overall-text: #34100f; --overall-muted: #7c2d31; --overall-chip: #c62f37; }
 .reference-overall.overall-maintenance { --overall-line: #bcd3ec; --overall-tint: #eaf2fb; --overall-text: #12263d; --overall-muted: #365577; --overall-chip: #1f5fa8; }
 .reference-overall-head { display: flex; flex: 1; align-items: center; gap: 14px; padding: 14px 16px; }
-.reference-overall-icon { width: 36px; height: 36px; display: grid; place-items: center; flex: none; align-self: flex-start; border-radius: 50%; background: var(--overall-chip); color: #fff; }
+.reference-overall-icon { width: 36px; height: 36px; display: grid; place-items: center; flex: none; border-radius: 50%; background: var(--overall-chip); color: #fff; }
 .reference-overall-icon svg { width: 20px; height: 20px; }
-.overall-operational .reference-overall-icon, .overall-unknown .reference-overall-icon, .loading-overall .reference-overall-icon { align-self: center; }
+.overall-partial .reference-overall-head, .overall-outage .reference-overall-head, .overall-maintenance .reference-overall-head { align-items: flex-start; }
 .reference-overall-copy { flex: 1; min-width: 0; font-size: 13px; line-height: 1.5; }
 .reference-overall h1 { margin: 0; font-size: 16px; line-height: 1.35; font-weight: 700; letter-spacing: -.015em; overflow-wrap: anywhere; }
 .reference-overall-copy p { margin: 4px 0 0; }
@@ -48,7 +48,7 @@
 .reference-overall-parts li { padding: 1px 9px; border: 1px solid var(--overall-line); border-radius: 999px; background: #fff; font-size: 12px; font-weight: 600; }
 .reference-overall-copy .reference-overall-facts { margin-top: 6px; }
 .reference-overall-facts { color: var(--overall-muted); font-size: 12px; line-height: 1.5; }
-.reference-overall time { white-space: nowrap; }
+.reference-overall time, .reference-overall-facts span { white-space: nowrap; }
 .reference-overall-facts strong { color: var(--overall-text); font-weight: 650; }
 .reference-overall-reports { margin: 0; padding: 0; list-style: none; }
 .reference-overall-reports li { padding: 10px 16px; border-top: 1px solid var(--overall-line); }
