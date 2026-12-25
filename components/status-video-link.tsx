@@ -5,11 +5,11 @@ import Link from "next/link";
 // The published version of scripts/video/status-01-cek-gangguan.json. A new upload gets a new address.
 const statusVideoUrl = "https://youtu.be/e9TEF11aTpM";
 
-const label = <><HugeiconsIcon icon={PlayCircleIcon} strokeWidth={2} aria-hidden="true" />Video cara membaca</>;
+const label = <><HugeiconsIcon icon={PlayCircleIcon} strokeWidth={2} aria-hidden="true" />Video panduan</>;
 
 export function StatusVideoLink() {
   return <Link className="reference-video-link" href={statusVideoUrl} target="_blank" rel="noopener noreferrer">
-    {label}<span className="visually-hidden"> halaman ini, buka YouTube di tab baru</span>
+    {label}<span className="visually-hidden"> membaca halaman ini, buka YouTube di tab baru</span>
   </Link>;
 }
 
