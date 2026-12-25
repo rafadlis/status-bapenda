@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "start": "/",
+  "persiapan": "status-contoh",
+  "warm": ["/", "/history", "/incidents/2", "/subscribe"],
+  "steps": [
+    {
+      "say": "[warm, friendly] Halo! Layanan pajak tidak bisa dibuka, dan Anda bingung... ini gangguan, atau internet saya? [short pause] Halaman Status Layanan Bapenda Garut bisa menjawabnya.",
+      "actions": [
+        { "do": "pause", "ms": 900 },
+        { "do": "cursor", "x": 760, "y": 330 }
+      ]
+    },
+    {
+      "say": "[confident] Lihat kotak paling atas. Hijau berarti semua layanan beroperasi, jadi coba periksa dulu koneksi Anda. [serious] Kalau sedang ada gangguan, kotak ini berubah merah.",
+      "actions": [
+        { "do": "pause", "ms": 500 },
+        { "do": "point", "target": { "role": "heading", "name": "Semua layanan beroperasi" } }
+      ]
+    },
+    {
+      "say": "[casual] Di bawahnya ada daftar layanan. [explaining] SAPADA punya beberapa bagian, jadi klik tulisan komponen... semuanya terbuka, termasuk pembayaran QRIS.",
+      "actions": [
+        { "do": "scroll", "to": { "role": "button", "name": "komponen SAPADA" } },
+        { "do": "pause", "ms": 2600 },
+        { "do": "click", "target": { "role": "button", "name": "komponen SAPADA" } },
+        { "do": "pause", "ms": 1200 },
+        { "do": "scroll", "to": { "label": "Generate QRIS: Beroperasi" } }
+      ]
+    },
+    {
+      "say": "Setiap batang mewakili satu hari. Hijau berarti pemeriksaan hari itu lancar. [curious] Nah, yang kuning ini? [explaining] Sebagian pemeriksaan gagal. Arahkan kursor ke batangnya untuk melihat rinciannya.",
+      "actions": [
+        { "do": "pause", "ms": 4600 },
+        { "do": "point", "target": { "role": "link", "name": "Sebagian gagal", "within": { "label": "Generate QRIS: Beroperasi" } } },
+        { "do": "waitFor", "target": { "text": "Klik batang untuk melihat pemeriksaan" } }
+      ]
+    },
+    {
+      "say": "[helpful] Ingin tahu ceritanya? Klik Lihat riwayat pembaruan... lalu pilih kejadiannya.",
+      "actions": [
+        { "do": "pause", "ms": 700 },
+        { "do": "click", "target": { "role": "link", "name": "Lihat riwayat pembaruan" } },
+        { "do": "waitForUrl", "path": "/history" },
+        { "do": "pause", "ms": 900 },
+        { "do": "click", "target": { "role": "link", "name": "Lihat detail Contoh: pembayaran QRIS" } },
+        { "do": "waitForUrl", "path": "/incidents/2" }
+      ]
+    },
+    {
+      "say": "Di sini tertulis layanan yang terdampak, kapan mulai, dan kapan selesai. [explaining] Gulir ke bawah untuk membaca kabar dari petugas, dari awal diselidiki sampai beres.",
+      "actions": [
+        { "do": "point", "target": { "role": "heading", "name": "Layanan terdampak" } },
+        { "do": "pause", "ms": 3200 },
+        { "do": "scroll", "to": { "role": "heading", "name": "Sedang diselidiki" } }
+      ]
+    },
+    {
+      "say": "[upbeat] Supaya tidak perlu bolak-balik mengecek, klik Berlangganan. [casual] Centang bagian yang Anda pakai, misalnya QRIS dan Virtual Account... lalu tekan Buat tautan RSS.",
+      "actions": [
+        { "do": "pause", "ms": 900 },
+        { "do": "click", "target": { "role": "link", "name": "Berlangganan" } },
+        { "do": "waitForUrl", "path": "/subscribe" },
+        { "do": "click", "target": { "role": "checkbox", "name": "SAPADA · Generate QRIS" } },
+        { "do": "click", "target": { "role": "checkbox", "name": "SAPADA · Virtual Account BJB" } },
+        { "do": "pause", "ms": 900 },
+        { "do": "click", "target": { "role": "button", "name": "Buat tautan RSS" } },
+        { "do": "waitFor", "target": { "text": "SAPADA · Generate QRIS, SAPADA · Virtual Account BJB" } }
+      ]
+    },
+    {
+      "say": "[explaining] Salin tautannya, lalu tempel di aplikasi pembaca RSS. Setiap ada gangguan, kabarnya masuk ke sana.",
+      "actions": [
+        { "do": "click", "target": { "role": "button", "name": "Salin tautan" } },
+        { "do": "waitFor", "target": { "role": "button", "name": "Tersalin" } }
+      ]
+    },
+    {
+      "say": "[reassuring] Lebih nyaman lewat WhatsApp? Hubungi nomor Bapenda di halaman ini, dan sebutkan bagian yang ingin dipantau. [warmly] Jadi, lain kali layanan terasa macet... cek statusnya dulu, ya!",
+      "actions": [
+        { "do": "pause", "ms": 600 },
+        { "do": "point", "target": { "role": "link", "name": "WhatsApp 0851-8320-5278", "nth": 0 } }
+      ]
+    }
+  ]
+}
