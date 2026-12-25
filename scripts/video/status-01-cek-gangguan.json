@@ -12,7 +12,7 @@
       ]
     },
     {
-      "say": "[confident] Lihat kotak paling atas. Hijau berarti semua layanan beroperasi, jadi coba periksa dulu koneksi Anda. [serious] Kalau sedang ada gangguan, kotak ini berubah merah.",
+      "say": "[confident] Lihat kotak paling atas. Hijau berarti semua layanan beroperasi, jadi coba periksa dulu koneksi Anda. [serious] Kalau kotaknya kuning atau merah, sedang ada gangguan... dan bagian yang bermasalah tertulis di situ.",
       "actions": [
         { "do": "pause", "ms": 500 },
         { "do": "point", "target": { "role": "heading", "name": "Semua layanan beroperasi" } }
