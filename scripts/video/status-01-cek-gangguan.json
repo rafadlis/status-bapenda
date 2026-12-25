@@ -32,8 +32,7 @@
       "say": "Setiap batang mewakili satu hari. Hijau berarti pemeriksaan hari itu lancar. [curious] Nah, yang kuning ini? [explaining] Sebagian pemeriksaan gagal. Arahkan kursor ke batangnya untuk melihat rinciannya.",
       "actions": [
         { "do": "pause", "ms": 4600 },
-        { "do": "point", "target": { "role": "link", "name": "Sebagian gagal", "within": { "label": "Generate QRIS: Beroperasi" } } },
-        { "do": "waitFor", "target": { "text": "Klik batang untuk melihat pemeriksaan" } }
+        { "do": "point", "target": { "role": "link", "name": "Sebagian gagal", "within": { "label": "Generate QRIS: Beroperasi" } } }
       ]
     },
     {

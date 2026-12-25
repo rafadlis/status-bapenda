@@ -44,7 +44,8 @@ JSON, checked by `scripts/video/script.ts`: `start`, `account`, `signedIn`, `per
 such as `[warm, friendly]`) and `actions` (`goto`, `click`, `point`, `type`, `press`,
 `select`, `upload`, `scroll`, `waitFor`, `waitForUrl`, `cursor`, `pause`). Example:
 `scripts/video/status-01-cek-gangguan.json`. A step's line and actions start together and the
-next step waits for both.
+next step waits for both. A plain run scrolls to a `point` target without hovering, so it cannot check a tooltip:
+look for it in `contact.png`.
 
 List every identity number the page shows in `blur`: YouTube removes videos that show
 them, even fictional ones. Never narrate a password or code. All apps share one

@@ -5,7 +5,7 @@
 // so the title tiles are sized in em. Fonts: Liberation Sans Narrow (srv10).
 import brand from "./brand.mjs";
 
-const PANEL = { width: 356, height: 500 };
+const PANEL = { width: 356, height: 400 };
 // The board's own rows, always the same: a service, its state and the lamp colour.
 const ROWS = [
   ["SAPADA", "NORMAL", "green"],
@@ -13,8 +13,8 @@ const ROWS = [
 ];
 
 /** `thumbnail.focus` is the point of the 1920x1080 frame in the middle of the monitor. */
-function monitorFrame({ focus = [620, 520], scale }) {
-  const s = scale * 0.6;
+function monitorFrame({ focus = [894, 560], scale }) {
+  const s = scale * 0.42;
   const width = 1920 * s;
   const height = 1080 * s;
   const clamp = (value, min) => Math.min(0, Math.max(min, value));
@@ -23,7 +23,7 @@ function monitorFrame({ focus = [620, 520], scale }) {
 
 export function thumbnailHtml({ video, series, index, frameUrl, logoUrl, escapeHtml }) {
   const tiles = (text, columns) =>
-    [...text.toUpperCase().padEnd(columns)].map((letter) => `<b>${letter === " " ? "&nbsp;" : escapeHtml(letter)}</b>`).join("");
+    [...text.toUpperCase().padEnd(columns)].map((letter) => `<b><em${/[MW]/.test(letter) ? ' class="wide"' : ""}>${letter === " " ? "&nbsp;" : escapeHtml(letter)}</em></b>`).join("");
   const { lines, sub } = video.thumbnail;
   const columns = Math.max(...lines.map((line) => line.length));
   const frame = monitorFrame(video.thumbnail);
@@ -39,19 +39,22 @@ body{position:relative;font-family:"Liberation Sans Narrow","Nimbus Sans Narrow"
 .head img{height:62px}.head small{margin-left:auto;font-size:27px;font-weight:400;letter-spacing:.02em;color:#c9c6bd}
 h1{font-size:150px;line-height:1}
 h1 span{display:flex;width:max-content;gap:.045em;margin-bottom:.075em}
-b{position:relative;display:grid;place-items:center;font-weight:700;color:#fdfbf4;overflow:hidden;
+b{position:relative;display:block;flex:none;font-weight:700;color:#fdfbf4;overflow:hidden;
   background:linear-gradient(#2e3033,#212326 49%,#131415 51%,#1c1d1f)}
+/* Letters are centred on the hinge; M and W are squeezed to the width of the flap. */
+em{position:absolute;left:50%;top:54%;font-style:normal;font-size:.9em;line-height:1;transform:translate(-50%,-50%)}
+em.wide{transform:translate(-50%,-50%) scaleX(.78)}
 /* The hinge across every flap. */
 b::after{content:"";position:absolute;left:0;right:0;top:calc(50% - .012em);height:.024em;min-height:2px;background:#000}
-h1 b{width:.56em;height:1.12em;border-radius:.05em;box-shadow:inset 0 .012em 0 #ffffff26,0 .02em 0 #000}
-.sub{margin:6px 0 16px;font-size:44px;line-height:1.15;color:#ffb52e;white-space:nowrap}
+h1 b{width:.6em;height:1.12em;border-radius:.05em;box-shadow:inset 0 .012em 0 #ffffff26,0 .02em 0 #000}
+.sub{margin:10px 0 18px;font-size:50px;line-height:1.15;color:#ffb52e;white-space:nowrap}
 .row{display:flex;align-items:center;gap:3px;margin-bottom:9px;font-size:35px}
 .row b{width:27px;height:44px;border-radius:3px;color:#dedbd2}
 .lamp{width:30px;height:30px;margin-left:auto;margin-right:12px;border-radius:50%}
 .green{background:radial-gradient(circle at 40% 35%,#c9ffe9,#27e0a4 45%,#0d8f66);box-shadow:0 0 24px 5px #19b78acc}
 .amber{background:radial-gradient(circle at 40% 35%,#fff0c4,#ffae1a 45%,#b96b00);box-shadow:0 0 24px 5px #ff9d00bb}
-.rod{position:absolute;top:0;width:10px;height:70px;background:linear-gradient(90deg,#1a1b1d,#7b8086,#1a1b1d)}
-.monitor{position:absolute;left:892px;top:60px;width:${PANEL.width + 4}px;height:${PANEL.height + 4}px;overflow:hidden;border-radius:8px;border:2px solid #000;
+.rod{position:absolute;top:0;width:10px;height:110px;background:linear-gradient(90deg,#1a1b1d,#7b8086,#1a1b1d)}
+.monitor{position:absolute;left:892px;top:104px;width:${PANEL.width + 4}px;height:${PANEL.height + 4}px;overflow:hidden;border-radius:8px;border:2px solid #000;
   background:#fff;box-shadow:0 0 0 12px #0b0c0d,0 0 0 14px #4d5156,0 22px 44px #000b}
 .monitor i{position:absolute;left:${frame.left}px;top:${frame.top}px;width:${frame.width}px;height:${frame.height}px;background:url("${frameUrl}") 0 0/100% 100%}
 </style></head><body>
