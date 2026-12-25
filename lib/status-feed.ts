@@ -13,7 +13,24 @@ type PublicIncident = {
   affectedComponentKeys: string[] | null;
 };
 
-/** Explicit public fields only. Provider details and recipient data stay private. */
+export const monitorMaxAgeMs = 20 * 60_000;
+// Two schedulers can check within seconds of each other; that is one sample.
+const confirmationGapMs = 60_000;
+
+/** One failed request can fail every integration, so a failure needs a second failed check. */
+function isConfirmedFailure(latest: PublicCheck, checks: PublicCheck[]) {
+  const earlier = checks
+    .filter((item) => item.serviceKey === latest.serviceKey && item.checkedAt < latest.checkedAt)
+    .sort((a, b) => b.checkedAt.getTime() - a.checkedAt.getTime());
+  const recovery = earlier.findIndex((item) => item.ok);
+  return earlier.slice(0, recovery === -1 ? undefined : recovery).some((item) => {
+    const gap = latest.checkedAt.getTime() - item.checkedAt.getTime();
+    return gap >= confirmationGapMs && gap < monitorMaxAgeMs;
+  });
+}
+
+/** `checks` holds each monitor's latest check first, then its recent ones.
+ * Explicit public fields only. Provider details and recipient data stay private. */
 export function buildStatusFeed(
   checks: PublicCheck[],
   incidents: PublicIncident[],
@@ -27,11 +44,12 @@ export function buildStatusFeed(
       ? checks.find((item) => item.serviceKey === key)
       : undefined;
     const age = latest ? now.getTime() - latest.checkedAt.getTime() : Infinity;
-    const fresh = age >= -60_000 && age < 20 * 60_000;
+    const fresh = age >= -60_000 && age < monitorMaxAgeMs;
     return {
       key,
       state: !fresh ? "unknown" : latest?.ok ? "operational" : "degraded",
       checkedAt: latest?.checkedAt.toISOString() ?? null,
+      ...(fresh && latest && !latest.ok ? { confirmed: isConfirmedFailure(latest, checks) } : {}),
     };
   });
   const state = monitors.some((item) => item.state === "degraded")
@@ -44,12 +62,14 @@ export function buildStatusFeed(
   const payments = monitors.filter((item) => (monitoredPaymentComponentKeys as readonly string[]).includes(item.key));
   const paymentDates = payments.flatMap((item) => item.checkedAt ? [item.checkedAt] : []);
   const failedDates = payments.flatMap((item) => item.state === "degraded" && item.checkedAt ? [item.checkedAt] : []);
+  const failedPayments = payments.filter((item) => item.state === "degraded");
   const payment = {
     key: legacyPaymentComponent.key,
     state: payments.some((item) => item.state === "degraded") ? "degraded"
       : payments.some((item) => item.state === "unknown") ? "unknown" : "operational",
     checkedAt: failedDates.length ? failedDates.sort()[0]
       : paymentDates.length === payments.length ? paymentDates.sort()[0] : null,
+    ...(failedPayments.length ? { confirmed: failedPayments.some((item) => "confirmed" in item && item.confirmed) } : {}),
   };
   const publicMonitors = [monitors[0], monitors[1], monitors[2], payment, monitors[7]];
   const activeMonitors = monitors.filter((item) => item.state !== "skipped");

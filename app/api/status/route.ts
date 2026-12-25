@@ -1,8 +1,8 @@
-import { desc, inArray } from "drizzle-orm";
+import { and, desc, gt, inArray } from "drizzle-orm";
 import { connection } from "next/server";
 import { getDb } from "@/lib/db";
 import { checks } from "@/lib/db/schema";
-import { buildStatusFeed, statusFeedMonitorKeys } from "@/lib/status-feed";
+import { buildStatusFeed, monitorMaxAgeMs, statusFeedMonitorKeys } from "@/lib/status-feed";
 import { activeStatusIncidentsQuery } from "@/lib/status-feed-query";
 
 export async function GET(request: Request) {
@@ -10,19 +10,24 @@ export async function GET(request: Request) {
   const version = new URL(request.url).searchParams.get("version") === "2" ? 2 : 1;
   try {
     const db = getDb();
-    const [latest, activeIncidents] = await Promise.all([
+    const columns = { serviceKey: checks.serviceKey, ok: checks.ok, checkedAt: checks.checkedAt };
+    const [latest, recent, activeIncidents] = await Promise.all([
       db
-        .selectDistinctOn([checks.serviceKey], {
-          serviceKey: checks.serviceKey,
-          ok: checks.ok,
-          checkedAt: checks.checkedAt,
-        })
+        .selectDistinctOn([checks.serviceKey], columns)
         .from(checks)
         .where(inArray(checks.serviceKey, statusFeedMonitorKeys))
         .orderBy(checks.serviceKey, desc(checks.checkedAt), desc(checks.id)),
+      // Earlier checks that can confirm a fresh failure.
+      db
+        .select(columns)
+        .from(checks)
+        .where(and(
+          inArray(checks.serviceKey, statusFeedMonitorKeys),
+          gt(checks.checkedAt, new Date(Date.now() - 2 * monitorMaxAgeMs)),
+        )),
       activeStatusIncidentsQuery(db),
     ]);
-    return Response.json(buildStatusFeed(latest, activeIncidents, new Date(), true, version), {
+    return Response.json(buildStatusFeed([...latest, ...recent], activeIncidents, new Date(), true, version), {
       headers: {
         "Cache-Control": "public, max-age=0, s-maxage=30, must-revalidate",
       },
